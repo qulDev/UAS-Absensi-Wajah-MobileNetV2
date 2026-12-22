@@ -11,6 +11,8 @@ Aturan ini berlaku untuk repositori privat maupun publik. Periksa juga isi issue
 
 ## Sebelum commit dan publikasi
 
+Simpan seluruh isi `/etc/nginx/uas/` di VPS. Jangan unggah kunci Origin CA, file htpasswd atau arsip deploy. Hanya [template Nginx host](../infrastructure/nginx/uas.mrizqullah.my.id.conf) tanpa nilai rahasia yang dibagikan untuk konfigurasi domain.
+
 1. Periksa `git status -sb` dan stage file yang relevan satu per satu dengan `git add -- <path>`. Ikuti [aturan branch dan persetujuan](../AGENTS.md).
 2. Jalankan `git diff --cached --check`, `git diff --cached --stat` dan `git diff --cached`. Tinjau isi notebook dan file biner secara terpisah. Pastikan keluaran, nama file dan metadata aman.
 3. Uji pola dengan `git check-ignore -v -- <path>`. File yang sudah terlacak tetap perlu diperiksa. Saat menemukan file sensitif, keluarkan dari staging sambil mempertahankan salinan kerja. Jika kredensial telanjur dipublikasikan, cabut atau rotasi dan koordinasikan penanganan riwayat dengan tim.

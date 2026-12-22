@@ -1,6 +1,10 @@
 # Absensi wajah | Kelompok 17
 
-Prototipe UAS Deep Learning Universitas Bumigora. Halaman awal memeriksa API dan PostgreSQL. Kamera, pengumpulan foto, training dan pencatatan kehadiran masih dalam rencana.
+Prototipe UAS Deep Learning Universitas Bumigora. Halaman utama menyediakan pratinjau kamera dan pemeriksaan koneksi API serta PostgreSQL. Pengumpulan foto dan training Kaggle berjalan lokal lewat Python. Integrasi pengenalan peserta dan pencatatan kehadiran mengikuti UAS-07.
+
+## Coba pratinjau kamera
+
+Jalankan `bun run dev` di folder `frontend`, lalu buka [localhost:3000](http://localhost:3000). Pilih **Aktifkan kamera**, izinkan akses, lalu pilih **Matikan kamera** setelah selesai. Pratinjau dapat digunakan tanpa API dan database. Kamera browser membutuhkan localhost atau HTTPS.
 
 ## Pilih lingkungan
 
@@ -27,6 +31,8 @@ Buka http://127.0.0.1:8080 dan tekan **Periksa koneksi**. Dokumentasi API lokal 
 
 ## Server Linux
 
+Untuk instalasi dari nol di Ubuntu, ikuti [panduan VPS uas.mrizqullah.my.id](docs/DEPLOY-VPS.md). Panduan mencakup Git atau pengiriman arsip dari laptop, Docker, Nginx host, Cloudflare Origin CA, login tim, pengujian dan rollback. Perintah ringkas berikut hanya menjalankan layanan internal bagi akun yang sudah memiliki akses Docker.
+
 Server memerlukan Docker Engine dan Compose v2. Jalankan perintah di checkout commit yang sudah ditinjau. Buat rahasia di VPS sekali saja, tanpa menyalin .env laptop. Simpan backup database sebelum mengganti versi. Jangan menjalankan setup-local.ps1 di VPS.
 
 ```bash
@@ -42,7 +48,7 @@ curl -fsS http://127.0.0.1:8180/api/health
 curl -fsS http://127.0.0.1:8180/api/ready
 ```
 
-Nginx di container menerima trafik dari mesin VPS saja. Untuk uji privat, jalankan `ssh -L 8180:127.0.0.1:8180 user@host` di laptop dan buka http://localhost:8180. Untuk akses publik, konfigurasikan reverse proxy HTTPS pada host ke http://127.0.0.1:8180 dengan domain, sertifikat valid dan header Host yang benar. Terapkan autentikasi dan otorisasi dahulu. Dokumentasi API dinonaktifkan di server. Konfigurasi ini belum melakukan deployment atau memasang sertifikat.
+Nginx di container menerima trafik dari mesin VPS saja. Untuk uji privat, jalankan `ssh -L 8180:127.0.0.1:8180 user@host` di laptop dan buka http://localhost:8180. Untuk demo tim melalui domain, pasang [Nginx host](infrastructure/nginx/uas.mrizqullah.my.id.conf) sesuai panduan. Dokumentasi API dinonaktifkan di server. Akses demo belum mencakup otorisasi absensi per mahasiswa.
 
 Untuk rollback aplikasi, gunakan checkout terpisah dari commit terakhir yang berfungsi dan file rahasia server yang sama, lalu jalankan ulang perintah Compose server setelah memeriksa kompatibilitas skema. Jangan gunakan down -v. Mengganti password di file tidak otomatis mengganti password database yang sudah ada.
 
@@ -58,7 +64,55 @@ Indeks unik membatasi satu catatan per mahasiswa per tanggal WITA. Tes unit mema
 
 ## Model dan data
 
-Jalankan `.\.venv\Scripts\python machine-learning/check_gpu.py` untuk menguji satu inferensi CUDA dengan bobot acak. Simpan dataset di machine-learning/datasets dan model di machine-learning/models. Jangan commit data pribadi, hasil training, atau notebook dengan foto dan NIM. Belum ada model terlatih yang dimuat API.
+Jalankan dari root proyek di PowerShell. Audit membaca Kaggle di `datasets/`. Pengambilan foto memakai kamera lokal dan dapat berjalan tanpa Docker.
+
+```powershell
+.\.venv\Scripts\python machine-learning/audit_kaggle.py
+.\.venv\Scripts\python machine-learning/prepare_kaggle.py
+.\.venv\Scripts\python machine-learning/capture.py p001 latih1
+```
+
+Preprocessing Kaggle menghasilkan manifest lokal di `machine-learning/results/kaggle_split.json`. Manifest memuat seed, urutan kelas dan file per split. Pembagian sekitar 80 persen latih dan 20 persen validasi dilakukan per kelas setelah satu foto dipilih dari tiap kelompok duplikat yang layak. Deteksi dan crop membaca gambar asli. Pasangan di Faces ikut diperiksa untuk deduplikasi. Folder hasil dikecualikan dari Git.
+
+Gunakan satu kode internal tetap per orang. Minta persetujuan sebelum mengetik `YA`. Pastikan hanya satu wajah terlihat dan gambar tajam. Tekan **Spasi** sekali per foto dan ubah sedikit pose atau ekspresi di antara foto. **Esc** menghentikan sesi. Ulangi perintah yang sama untuk melanjutkan. Periksa hasil secara manual karena skrip menyimpan seluruh frame tanpa deteksi otomatis.
+
+- Peserta terdaftar memakai `p001`, `p002` dan seterusnya. Ganti argumen terakhir sesuai sesi. Ambil `latih1`, `latih2`, `validasi` dan `uji` pada waktu berbeda dengan variasi jarak, latar dan pencahayaan. Target awal 20 foto per sesi. Hindari membagi satu rangkaian foto ke beberapa sesi.
+- Relawan asing memakai kode berbeda, misalnya `u001 validasi` dan `u002 uji`. Gunakan orang berbeda di kedua kelompok dan di luar peserta terdaftar. Jaga pemetaan kode secara privat agar satu orang tidak mendapat beberapa kode.
+- Foto tersimpan di `machine-learning/datasets/<kode>/<sesi>/`. Sebelum training, audit data pribadi terpisah, periksa duplikat antar-sesi dan pastikan tiap frame memuat tepat satu wajah. Simpan model di `machine-learning/models/`. Jangan commit data pribadi, hasil training atau keluaran sensitif.
+
+Jalankan `.\.venv\Scripts\python machine-learning/check_gpu.py` sebelum training. Uji ini memakai bobot acak. Belum ada model terlatih yang dimuat API.
+
+### Training perantara Kaggle
+
+Simpan bobot ImageNet resmi sebagai `machine-learning/models/imagenet/mobilenet_v2-7ebf99e0.pth`. Setelah manifest Kaggle tersedia, jalankan dari root proyek.
+
+```powershell
+.\.venv\Scripts\python machine-learning/train_kaggle.py
+```
+
+Skrip memverifikasi bobot, menguji satu batch CUDA, lalu melatih MobileNetV2 selama enam epoch dengan batch size 32. Setiap run menyimpan konfigurasi, checkpoint terbaik berdasarkan accuracy validasi, kurva accuracy dan loss, dan confusion matrix validasi di subfolder `machine-learning/results/`. ID pada confusion matrix mengikuti urutan kelas di konfigurasi lokal.
+
+### Melanjutkan pengumpulan dataset pribadi
+
+Progres terakhir ada di [STATUS.md](context/STATUS.md). Lanjutkan dari peserta atau sesi yang belum lengkap. Perintah berikut dijalankan dari root proyek dengan persetujuan peserta.
+
+```powershell
+.\.venv\Scripts\python machine-learning/capture.py p002 latih1
+.\.venv\Scripts\python machine-learning/capture.py p002 latih2
+.\.venv\Scripts\python machine-learning/capture.py p002 validasi
+.\.venv\Scripts\python machine-learning/capture.py p002 uji
+```
+
+Jalankan tiap perintah pada sesi pengambilan terpisah. Ulangi pola ini dengan `p003` dan `p004` jika kedua peserta tersebut ikut. Gunakan satu kode tetap per orang.
+
+Siapkan dua relawan di luar peserta terdaftar, satu untuk validasi dan satu orang lain untuk uji.
+
+```powershell
+.\.venv\Scripts\python machine-learning/capture.py u001 validasi
+.\.venv\Scripts\python machine-learning/capture.py u002 uji
+```
+
+Setelah pengumpulan, cek jumlah foto per split, file rusak, duplikat lintas sesi dan jumlah wajah per foto. Catat hasil agregat di [STATUS.md](context/STATUS.md). Simpan foto dan pemetaan peserta secara lokal.
 
 ## Git dan skill
 

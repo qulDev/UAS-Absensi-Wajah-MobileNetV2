@@ -24,6 +24,8 @@ Bangun sistem absensi wajah melalui kamera laptop dengan transfer learning Mobil
 
 ## Protokol eksperimen
 
+- Pengambilan lokal melalui `machine-learning/capture.py` memerlukan persetujuan dan pemicu manual. Gunakan satu kode internal per orang. Pisahkan sesi latih1, latih2, validasi dan uji sejak pengambilan. Relawan asing hanya masuk satu split validasi atau uji. Lihat README untuk prosedur.
+
 - Dataset publik Kaggle sudah diekstrak di `datasets/` pada root proyek. Isinya `datasets/Faces/`, `datasets/Original Images/`, dan `datasets/Dataset.xls`. Gunakan path relatif dari root proyek. Biarkan data mentah di lokasi itu dan cek struktur label sebelum training. Simpan data wajah peserta secara terpisah di `machine-learning/datasets/`. Kedua lokasi data dikecualikan dari Git.
 
 1. Audit data Kaggle dan data pribadi secara terpisah. Catat label, distribusi, file rusak dan duplikat. Gunakan ID internal untuk jalur data. Pisahkan sesi foto pribadi sebelum augmentasi. Terapkan augmentasi hanya ke data latih.
@@ -32,6 +34,8 @@ Bangun sistem absensi wajah melalui kamera laptop dengan transfer learning Mobil
 4. Gunakan foto peserta yang menyetujui pengambilan data. Jangan simpan frame absensi secara default. Jangan masukkan foto, embedding, NIM, bobot pribadi, dump database, kredensial atau keluaran notebook berisi data pribadi ke Git, log atau image Docker.
 
 ## Lingkungan lokal dan server
+
+- Ikuti [panduan VPS](docs/DEPLOY-VPS.md) untuk demo privat uas.mrizqullah.my.id. Pertahankan Cloudflare Full (strict), login tim di Nginx host dan pembatasan permintaan. Simpan key Origin CA dan file htpasswd di luar checkout. Akses demo tidak menggantikan otorisasi pengguna di backend.
 
 - Lokal memakai compose.yaml, .env dan 127.0.0.1:8080. Server memakai compose.server.yaml, .env.server dan 127.0.0.1:8180 di belakang reverse proxy HTTPS milik host. Jalankan perintah lengkap di README. Jangan salin .env, database, dataset atau volume laptop ke server.
 - Pisahkan password, nama proyek Compose, volume, dan jaringan. Server hanya menjalankan aplikasi dan inferensi CPU. Jangan menjalankan training, dev server, hot reload, atau mount kode sumber di server.

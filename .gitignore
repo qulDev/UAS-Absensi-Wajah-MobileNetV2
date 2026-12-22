@@ -13,6 +13,9 @@ __pycache__/
 *.dump
 *.pem
 *.key
+*.htpasswd
+*.csr
+uas-demo.tar.gz
 *.log
 *.csv
 *.xlsx

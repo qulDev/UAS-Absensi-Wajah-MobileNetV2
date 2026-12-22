@@ -1,2 +1,74 @@
 @import "tailwindcss";
-body { font-family: Arial, sans-serif; background: #f7f6ef; color: #14392f; }
+
+:root {
+  color-scheme: light;
+  --paper: #f0f4f0;
+  --ink: #14362c;
+  --muted: #43594f;
+  --line: #c2d0c6;
+  --view: #152821;
+  --accent: #c5f0a8;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.station { max-width: 76rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); }
+.station-header, .station-footer {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--line); padding-block: 0.8rem 1.15rem;
+}
+.station-header { justify-content: space-between; }
+.station-header > span, .station-footer > span { color: var(--muted); font-size: 0.9rem; }
+.station-brand, .station button, .camera-privacy { display: flex; align-items: center; gap: 0.65rem; }
+.station-brand { font-weight: 700; }
+.station-content {
+  display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 4.25rem); align-items: center; padding-block: clamp(2rem, 7vw, 5.5rem);
+}
+.viewfinder {
+  position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3;
+  overflow: hidden; isolation: isolate; border-radius: 1.2rem;
+  background-color: var(--view);
+  background-image: radial-gradient(#67817655 1px, transparent 1px);
+  background-size: 21px 21px;
+}
+.viewfinder video {
+  width: 100%; height: 100%; position: absolute; inset: 0;
+  object-fit: contain; transform: scaleX(-1); visibility: hidden;
+}
+.viewfinder video.live { visibility: visible; }
+.face-guide {
+  position: absolute; width: 41%; height: 61%; inset: 19.5% auto auto 29.5%;
+  border: 2px dashed var(--accent); border-radius: 46%; pointer-events: none;
+}
+.camera-placeholder { color: var(--accent); }
+.camera-state {
+  position: absolute; bottom: 0.85rem; left: 0.85rem; display: flex; align-items: center; gap: 0.55rem;
+  padding: 0.45rem 0.7rem; border-radius: 0.4rem; background: var(--view); color: white; font-size: 0.85rem;
+}
+.camera-state > span { border-radius: 50%; width: 0.5rem; height: 0.5rem; background: #aebcb4; }
+.camera-state > span.on { background: var(--accent); }
+.station-controls h1 { margin: 0 0 0.8rem; font-size: clamp(2.4rem, 5vw, 4.1rem); font-weight: 760; letter-spacing: -0.055em; line-height: 1; }
+.station-controls p { line-height: 1.55; color: var(--muted); }
+.station-controls .camera-error { color: #9b291f; }
+.station button {
+  min-height: 44px; padding: 0.6rem 0.85rem; border: 1px solid var(--line);
+  border-radius: 0.55rem; font-weight: 650; cursor: pointer;
+}
+.station button:focus-visible { outline: 3px solid #287451; outline-offset: 4px; }
+.station button:disabled { cursor: wait; opacity: 0.65; }
+.station .camera-action { margin-top: 1.25rem; color: white; background: var(--ink); border-color: var(--ink); }
+.station .camera-action:hover { background: #24513f; }
+.camera-privacy {
+  align-items: flex-start; margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.camera-privacy svg { flex-shrink: 0; margin-top: 0.18rem; }
+.station-footer { border: 0; border-top: 1px solid var(--line); padding-block: 1rem; }
+@media (max-width: 720px) {
+  .station-content { grid-template-columns: minmax(0, 1fr); }
+}
