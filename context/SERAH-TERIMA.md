@@ -1,0 +1,53 @@
+# Daftar pekerjaan tersisa dan serah terima tim ML
+
+**26 Desember 2026 (WITA) | Kelompok 17 | Acuan:** [rencana](PLAN.md), [daftar tugas](TASKS.md), [status](STATUS.md).
+
+## Prioritas 1 — untuk tim ML
+
+Paket DL R1 FINAL yang diterima sudah dapat diaudit. Referensi uji Kaggle berisi 347/387 prediksi benar (89,66%) dengan macro F1 0,8902. Model berisi 31 kelas Kaggle dan ambang 0,0. Tidak tersedia sampel wajah asing pada kalibrasi dan uji tersebut. Angka ini belum membuktikan pengenalan peserta UAS atau penolakan wajah asing.
+
+| ID | Yang perlu dikerjakan | Bukti yang diserahkan kepada programmer |
+|---|---|---|
+| UAS-13B | Tentukan metode pengenalan peserta terdaftar. Jika memakai ekstraktor fitur dari bobot yang ada, tentukan layer, dimensi, normalisasi, cara membuat referensi dari beberapa sampel dan agregasi antaranggota ensemble. Jika perlu fine-tuning, tim ML yang mengerjakan. | Versi kandidat, bobot asli, SHA-256 tiap anggota, konfigurasi dan fungsi inferensi yang bisa dipanggil tanpa notebook training. Jangan memetakan kelas Kaggle ke mahasiswa. |
+| UAS-04, UAS-13B | Jika data peserta belum cukup, kumpulkan dengan persetujuan dan kode internal. Pisahkan sesi latih1, latih2, validasi dan uji sebelum augmentasi. Pisahkan orang asing validasi dan uji. Audit kualitas, duplikat, label dan jumlah. | Ringkasan agregat tiap split, protokol pengambilan, kualitas, dan catatan batas izin. Simpan foto dan identitas secara privat. |
+| UAS-13B, UAS-15C | Uji proses registrasi untuk satu identitas: pembuatan referensi, verifikasi 1:1, penolakan orang berbeda, serta identifikasi 1:N terhadap kumpulan peserta aktif. Jelaskan kapan referensi lama perlu diganti. | Fungsi atau contoh penggunaan untuk membuat referensi, verifikasi dan identifikasi; tipe, dimensi, versi dan cara mengikat referensi ke model; input/output uji berizin melalui jalur privat. |
+| UAS-13B | Kalibrasi penolakan wajah asing dan aturan keputusan antarframe pada validasi. Uji tanpa wajah, lebih dari satu wajah, wajah asing, hasil tidak stabil, dan hasil cocok. Bekukan model/aturan sebelum evaluasi uji. | Ambang dan arti skor, jumlah frame dan aturan kestabilan, metode deteksi/crop, accuracy, macro F1, confusion matrix, FAR, FRR, coverage, jumlah sampel dikenal/asing dan keterbatasan. Hindari klaim anti-pemalsuan tanpa pengujian khusus. |
+| UAS-13A | Bantu reproduksi Keras asli DL R1: konfirmasi lingkungan ekspor dan uji, versi Python, TensorFlow 2.22.0, Keras 3.15.1, OS/arsitektur, dan cara instalasi CPU yang kompatibel. Jika indeks paket tidak tersedia, siapkan distribusi resmi terverifikasi atau lingkungan CPU reproduktif. | Daftar versi dan prosedur instalasi serta hasil uji muat bobot. Programmer akan menjalankan validasi tiap anggota, ensemble dan kecocokan 387 prediksi terkunci. Jangan mengubah bobot atau split untuk menyesuaikan hasil uji. |
+| UAS-13B | Uji kandidat peserta pada CPU tanpa GPU dalam lingkungan yang dapat dipakai API/server. | Waktu muat, latensi per permintaan setelah warmup (median dan p95, jumlah percobaan dan spesifikasi mesin), kebutuhan memori, versi dependensi, bentuk tensor dan contoh respons. |
+| UAS-08, UAS-05 | Rapikan bukti eksperimen akademik, grafik, metode dan keterbatasan sesuai proposal. A/B PyTorch ditangani tim ML jika diperlukan untuk laporan. | Laporan agregat yang membedakan hasil Kaggle, peserta, dan orang asing. Jangan membandingkan skor dari split berbeda seolah-olah setara. A/B tidak menjadi penghalang integrasi kandidat peserta yang telah lulus. |
+
+PIC individu tim ML masih menunggu penetapan tim. Setiap anggota mengambil ID sesuai [TASKS.md](TASKS.md) dan mencatat bukti di STATUS.md.
+
+## Paket yang dibutuhkan programmer
+
+- [ ] Model terpilih, seluruh anggota jika ensemble, checksum dan konfigurasi versi yang cocok.
+- [ ] Instruksi lingkungan CPU dan dependensi runtime, tanpa training.
+- [ ] Kontrak inferensi: input RGB, deteksi satu wajah, crop, resize, normalisasi, output, kode hasil dan arti skor.
+- [ ] Cara membuat, memverifikasi, memakai dan mengganti referensi peserta yang kompatibel dengan versi model.
+- [ ] Ambang validasi wajah asing, aturan keputusan stabil, pemetaan kode peserta dan laporan uji terkunci.
+- [ ] Contoh uji privat dan ringkasan hasil CPU agar programmer dapat mereproduksi keluaran.
+
+Model, foto, referensi/embedding, manifest per foto, prediksi individual dan data persetujuan hanya dibagikan melalui jalur privat yang disepakati tim. Repo hanya menerima kode, konfigurasi contoh, tes sintetis dan metrik agregat yang sudah diperiksa [sesuai aturan](GITHUB.md).
+
+## Prioritas 2 — untuk programmer
+
+| ID | Pekerjaan tersisa | Kriteria penerimaan |
+|---|---|---|
+| UAS-01 | Pulihkan akses Git dan Docker Engine ketika tersedia. | Branch tugas dapat dibuat, health dan ready lewat Nginx dapat diuji. Tidak menghapus volume. |
+| UAS-15A, UAS-07B | Lanjutkan verifikasi database yang ditunda pengguna. | 17 tes PostgreSQL terisolasi berjalan, mencakup registrasi tanpa catatan hadir, transaksi, konflik bersamaan, pergantian hari WITA dan rollback. Migrasi 002/003 pada database lokal lama ditinjau tanpa menghapus data. |
+| UAS-15B, UAS-06, UAS-06A | Review UI login, register, persetujuan, scan dan riwayat. | Uji desktop/HP, akses kamera ditolak, coba lagi, penghentian track dan interaksi. Kamera fisik diuji pengguna setelah deploy privat yang diizinkan. |
+| UAS-13A | Jalankan adapter Keras asli setelah runtime tersedia. | Validasi tunggal dan ensemble cocok dengan referensi; 387/387 label prediksi ulang cocok, confidence maksimum berbeda tidak lebih dari 0,0001 dan confusion matrix identik. Audit struktural saja belum menyelesaikan tugas ini. |
+| UAS-15C | Integrasikan metode registrasi nyata dari paket peserta yang lolos penerimaan. | Undangan terikat mahasiswa, persetujuan, pengambilan manual, verifikasi dan persetujuan admin, pencabutan/penghapusan. Registrasi tidak mencatat hadir. |
+| UAS-07, UAS-07C | Hubungkan inferensi peserta dan akses produksi ke API. | Backend menentukan identitas dan waktu. Wajah asing, tidak stabil atau model gagal tidak tercatat. Satu mahasiswa satu hari WITA. Riwayat hanya sesuai hak akses. |
+| UAS-08 | Integrasikan dan uji seluruh aplikasi, siapkan demo/laporan, review dengan tim. | Bukti FE/BE, pengujian integrasi dan hasil nyata setelah izin. Status dan keterbatasan sesuai data sebenarnya. |
+| UAS-10A, UAS-11 | Rilis privat dan publikasi kode hanya setelah izin pengguna dan review. | Target dan commit diperiksa, backup/rollback, HTTPS, kontrol akses, health/ready, pembatasan permintaan, tidak ada data pribadi di Git atau image. Router simulasi tidak aktif di server. |
+
+## Yang sudah tersedia
+
+- Alur registrasi dan absensi contoh dengan data sintetis, mode memory, navigasi admin dan riwayat WITA. Belum ada pengenalan atau absensi nyata.
+- Migrasi 002/003 dan pengujian SQL tersedia. Eksekusi database masih tertunda karena akses pipe Docker ditolak dari sesi kerja.
+- Uji backend terakhir: 29 lulus, 17 dilewati (khusus PostgreSQL). Delapan tes adapter DL termasuk dalam 29 tes tersebut.
+- Uji frontend terakhir: 14 lulus, typecheck dan build lulus, alur HTTP melalui proxy lokal lulus. Uji visual/interaksi browser masih tertunda.
+- Audit lokal Keras: tiga arsip ZIP asli lolos CRC dan kontrak bentuk, 2.562 entri unik manifest, tidak ada grup lintas split, metrik tersimpan dan confusion matrix konsisten. Inferensi TensorFlow asli belum berjalan karena kendala instalasi runtime. Tidak ada training atau perubahan bobot.
+
+**Urutan berikutnya:** tim ML mulai UAS-13B dan membantu ketersediaan runtime UAS-13A secara paralel. Programmer dapat menuntaskan review UI dan database saat akses tersedia. Integrasi registrasi/absensi nyata menunggu paket peserta dan penerimaan teknis tersebut. Rilis ke server membutuhkan izin terpisah.

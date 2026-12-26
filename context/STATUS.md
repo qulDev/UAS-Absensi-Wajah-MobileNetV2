@@ -1,8 +1,191 @@
 # Status proyek
 
-Diperbarui pada 22 Desember 2026 (WITA).
+Diperbarui pada 26 Desember 2026 (WITA).
 
 ## Prioritas saat ini
+
+### Publikasi branch untuk review tim
+
+**26 Desember 2026 WITA | Codex | UAS-11.** Pengguna menyetujui publikasi langsung melalui koneksi GitHub setelah akses terminal lokal tertolak. Repository `qulDev/UAS-Absensi-Wajah-MobileNetV2` terverifikasi publik; `main` identik dengan basis lokal `c7d0754`. [Branch feat/registration-attendance](https://github.com/qulDev/UAS-Absensi-Wajah-MobileNetV2/tree/feat/registration-attendance) berhasil dibuat dan diverifikasi memiliki empat commit kode, 34 file berubah, tanpa perubahan `main`:
+
+- `ef887e4` — pengecualian artefak dan data privat.
+- `530385c` — API registrasi serta absensi sintetis lokal, skema dan tes.
+- `3827f58` — UI simulasi registrasi, pemindaian dan riwayat.
+- `475fb08` — adapter verifikasi Keras DL R1 dan tes sintetis.
+
+Perubahan dokumentasi menyertai branch tersebut dalam commit tersendiri. Pemindaian teks dan pemeriksaan daftar file membatasi publikasi pada kode, konfigurasi contoh, SQL, tes sintetis dan dokumentasi agregat. Dataset, model, data biometrik, konfigurasi agen lokal dan kredensial tidak disertakan. Bukti tes mengacu pada pemeriksaan di bawah: 43 lulus dan 17 tes PostgreSQL dilewati; runtime Keras asli belum terverifikasi. Status Ditinjau, bukan rilis aplikasi atau integrasi model nyata. Checkout lokal tetap utuh pada `main` karena izin tulis `.git` belum tersedia. Tidak ada merge atau deploy. Berikutnya: review tim, sinkronisasi checkout setelah akses Git lokal pulih dan uji PostgreSQL terisolasi ketika Docker dapat diakses.
+
+### Verifikasi sebelum publikasi perubahan lokal
+
+**26 Desember 2026 WITA | Codex | UAS-11, UAS-01, UAS-15A, UAS-07B.** Pengguna mengizinkan commit dan push melalui terminal serta menyatakan Docker sudah menyala. Checkout berada di `main`, dengan referensi lokal `origin/main` pada `c7d0754`. Perubahan registrasi, absensi sintetis, UI, adapter Keras dan dokumentasi masih berada di direktori kerja; tidak ada staging, commit, push, merge atau deploy baru.
+
+- Backend: 46 tes, 29 lulus dan 17 PostgreSQL dilewati. Frontend: 14 tes lulus, typecheck dan build produksi lulus. Validasi Compose lokal dan konfigurasi server dengan nilai dummy sementara lulus. `git diff --check` lulus sebelum pembaruan catatan ini. Tidak ada kamera atau data riil yang digunakan.
+- Pemeriksaan publikasi: pola ignore melindungi `.env`, dataset, paket DL, bobot dan notebook privat. Pemindaian awal file perubahan tidak menemukan pola kredensial nyata; kandidat yang terdeteksi adalah kode pembangkit password acak. Konfigurasi lokal `.codex/`, `.gemini/`, `.vscode/`, indeks `.codegraph/` dan `GEMINI.md` tidak diusulkan untuk staging dalam publikasi fitur ini. Review isi diff ter-stage tetap wajib sebelum commit.
+- Kendala: `git fetch` tidak dapat menulis `.git/FETCH_HEAD`, pembuatan branch `feat/registration-attendance` ditolak, dan `git ls-remote` gagal meresolusi `github.com`. Visibilitas repo belum dapat diperiksa. Docker Engine menolak akses melalui named pipe; uji PostgreSQL terisolasi dan pemeriksaan endpoint Nginx masih tertunda.
+- Berikutnya: pulihkan izin tulis `.git`, akses jaringan GitHub dan akses Docker Engine dari terminal yang menjalankan tugas. Verifikasi remote terbaru, jalankan tes PostgreSQL terisolasi, stage hanya file proyek yang telah ditinjau, buat commit tematik di branch terpisah dan push untuk review tim. Jangan commit langsung ke `main` atau menyertakan data sensitif.
+
+### Verifikasi struktural Keras dan serah terima tim ML
+
+**26 Desember 2026 WITA | Codex (programmer) | UAS-13A, UAS-13B, UAS-08.** Pengguna meminta lanjutkan pekerjaan tanpa database dan siapkan daftar pekerjaan untuk teman. [Adapter DL](../backend/app/dl_inference.py) kini memiliki mode audit-only, pemeriksaan versi/kontrak arsip, manifest tanpa grup lintas split, lock konfigurasi uji, referensi dan confusion matrix. Jalur reproduksi memeriksa validasi model tunggal tanpa TTA dan ensemble dengan TTA sebelum uji terkunci; jalur ini belum dapat dijalankan pada TensorFlow. [Checklist serah terima](SERAH-TERIMA.md) memisahkan pekerjaan tim ML dan programmer. UAS-13B siap dimulai oleh tim ML, penerimaan model belum terpenuhi. PIC individu belum dikonfirmasi.
+
+- Audit struktural lokal lulus: tiga arsip Keras lolos CRC, metadata 3.15.1, masukan 224 x 224 x 3 dan keluaran 31 kelas. Manifest 2.562 file unik (1.518 train, 389 val, 268 cal, 387 test), tanpa grup lintas split dan seluruh path tersedia. Urutan model sesuai lock, prediksi tersimpan dan confusion matrix konsisten. Referensi yang tersimpan adalah 347/387 benar, macro F1 0,8902. Ini bukan hasil inferensi Keras ulang atau evaluasi peserta.
+- Delapan tes adapter sintetis lulus, termasuk empat tes baru untuk pemeriksaan arsip, manifest/matriks, F1 dan inferensi tunggal. Regresi backend: 46 tes, 29 lulus, 17 PostgreSQL dilewati. `git diff --check` lulus. Tidak ada dependensi produksi, training, perubahan bobot, pemuatan data pribadi dari kamera atau perubahan database.
+- Environment `.venv/keras-dl` dibuat di lokasi yang diabaikan Git. Instalasi pin `tensorflow==2.22.0` dan `keras==3.15.1` tidak berhasil: pip tidak menemukan distribusi TensorFlow melalui indeks yang diuji. Mode reproduksi berhenti setelah audit dengan pesan runtime belum tersedia. Git menolak pembuatan branch test/verifikasi-runtime-keras. Belum ada commit, push atau deploy.
+- Berikutnya minta paket CPU dan kandidat peserta melalui UAS-13A/B. Programmer lanjutkan review UI dan uji database terisolasi ketika akses tersedia. Integrasi model ke registrasi nyata dan absensi tetap menunggu seluruh prasyarat. Uji fisik setelah izin deploy privat.
+
+### UI pemindaian dan riwayat tanpa Docker
+
+**26 Desember 2026 WITA | Codex (programmer) | UAS-06A, UAS-07C, UAS-15A, UAS-07B.** Pengguna memilih menunda database dan melanjutkan pekerjaan yang dapat diuji tanpa kamera. [Pemindaian](../frontend/src/app/(demo)/attendance/page.tsx), [klien API](../frontend/src/app/(demo)/attendance/client.ts), [riwayat](../frontend/src/app/(demo)/history/page.tsx) dan navigasi admin tersedia. Sesi memakai bingkai sintetis dari server, UUID setiap pengiriman, satu operasi aktif dan pembatalan/abaikan respons terlambat saat pindai dihentikan, tab disembunyikan atau halaman ditutup. Riwayat hanya menampilkan tanggal WITA dan baris contoh dari API. Kamera dan absensi riil tidak digunakan.
+
+- [Unit test frontend](../frontend/tests/attendance.test.ts) awal dibuat terlebih dahulu dan gagal karena modul target belum ada. Setelah implementasi, 14/14 lulus (kontrak API, pembatalan, hasil terlambat, dua aksi bersamaan, kesalahan, tanggal WITA). bun run typecheck dan bun run build lulus. Tidak ada dependensi baru atau perubahan lockfile.
+- Uji HTTP lokal memberi 200 pada HTML halaman /attendance dan /history. Klien TypeScript yang sama dengan UI diuji melalui proxy Next.js dengan FastAPI mode memori: login, registrasi, persetujuan, penolakan, tiga hasil stabil, hadir, sudah_absen, riwayat satu baris, penghentian sesi lulus. Klien uji meneruskan cookie contoh hanya di loopback. Tidak ada foto, data riil atau database pengguna.
+- Regresi backend 25 tes lulus, 17 PostgreSQL dilewati. Pemeriksaan browser lokal masih timeout; tampilan dan interaksi desktop/ponsel serta uji kamera fisik belum diverifikasi. Koneksi Docker dan tes database tetap ditunda atas keputusan pengguna. Git menolak pembuatan branch feat/ui-absensi-sintetis. Tidak ada commit atau deploy.
+- Berikutnya review UI pada browser ketika koneksi tersedia, lalu UAS-13A/B untuk paket model dan UAS-15C setelah prasyarat. Database terisolasi UAS-15A/07B tetap tertunda; integrasi UAS-07 belum boleh mengaktifkan absensi riil.
+
+### Pemeriksaan ulang akses Docker
+
+**26 Desember 2026 WITA | Codex (programmer) | UAS-01, UAS-15A, UAS-07B.** Jendela Docker Desktop terdeteksi terbuka. Docker context tetap desktop-linux. Pemeriksaan info, daftar container dan test-postgres.ps1 kembali ditolak saat mengakses pipe Engine. Validasi konfigurasi Compose lokal lulus. Belum ada DSN uji, container uji atau migrasi yang dijalankan. Status tugas tetap terblokir pada akses Docker dari sesi kerja. Lanjutkan tes terisolasi saat akses tersedia; jangan gunakan volume aplikasi.
+
+### API absensi sintetis dan transaksi WITA
+
+**26 Desember 2026 WITA | Codex (programmer) | UAS-07A, UAS-07B, UAS-07C, UAS-15A, UAS-06A, UAS-01.** [Kontrak](PLAN.md#kontrak-api-simulasi-yang-tersedia), [router](../backend/app/attendance_demo.py), [fungsi SQL](../backend/app/attendance_store.py) dan [migrasi 003](../backend/sql/003_attendance_demo.sql) tersedia. Operator menguji dengan bingkai sintetis 64 x 64 dan sesi terikat login. Hanya mahasiswa contoh yang disetujui dapat tercatat setelah tiga hasil cocok. Riwayat WITA memakai tabel demo_attendance atau memori; tabel attendance riil tidak dipakai dari endpoint. Router dinonaktifkan pada server. UAS-06A siap menghubungkan UI.
+
+- Lulus 25 dari 42 tes backend. 17 tes khusus PostgreSQL dilewati karena DSN uji belum tersedia. Tes memori mencakup format dan ukuran gambar, penolakan, pemetaan hilang/dicabut, stabilitas, satu bingkai aktif, ID bingkai ulang, sesi terpisah, model/database gagal, konflik dua sesi dan batas tengah malam WITA. Tes SQL terisolasi tersedia untuk registrasi, konflik serentak, dua mahasiswa, hari berikutnya dan rollback.
+- Uji HTTP via peluncur FastAPI dan proxy Next.js lulus dari login, registrasi, persetujuan, penolakan bingkai, hadir contoh, sudah_absen sampai riwayat satu baris. Klien tes HTTP mengizinkan cookie Secure hanya untuk loopback dan memeriksa atribut cookie. Proses tes dihentikan.
+- Validasi Compose lokal dan server lulus (konfigurasi contoh server memakai nilai nonpersisten untuk pemeriksaan). Pemeriksaan mode server mengembalikan 404 untuk scan/riwayat simulasi sementara health tetap 200. Nginx lokal membatasi body 2 MiB. Readiness lokal PostgreSQL memeriksa tabel demo tambahan.
+- Pengguna telah menyalakan Docker Desktop. Pemeriksaan ulang docker info, docker ps dan [peluncur tes PostgreSQL](../test-postgres.ps1) masih gagal dengan permission denied pada pipe dockerDesktopLinuxEngine. Skrip berhenti sebelum membuat container; belum ada migrasi pada volume pengguna. Git menolak pembuatan branch feat/absensi-simulasi. Tidak ada commit, push atau deploy.
+- Berikutnya pulihkan akses Docker untuk menjalankan test-postgres.ps1, periksa hasil SQL, lalu hubungkan UI UAS-06A dan tinjau desktop/mobile. Keras dan model peserta tetap menunggu UAS-13A/B.
+
+### Uji registrasi tanpa kamera
+
+**26 Desember 2026 WITA | Codex (programmer) | UAS-15A, UAS-15B, UAS-01, UAS-06, UAS-10A.** [Peluncur](../demo-registration.py) dijalankan dengan sandi sementara tanpa interaksi pengguna. FastAPI dan proxy Next.js mengembalikan 200 untuk health. Login, students dan register mengembalikan HTML 200 tanpa elemen video. Uji HTTP dua sesi lewat proxy dalam mode memori lulus dari login, pembuatan mahasiswa dan undangan hingga persetujuan admin dan pencabutan. Token bekas ditolak, tiga kondisi sampel ditolak tanpa progres, satu pengiriman ulang tidak menggandakan hitungan, 20 sampel diterima dan verifikasi gagal dapat diulang. Proses pengujian dihentikan.
+
+Klien HTTP pertama tidak meneruskan cookie Secure pada HTTP sehingga mendapat 401. Uji ulang memakai klien uji dengan pengecualian cookie khusus loopback dan pemeriksaan atribut Secure, HttpOnly dan SameSite Strict. Konfigurasi aplikasi tidak diubah. Browser masih timeout. Interaksi UI dan cookie browser belum terverifikasi. Validasi Compose dan 14 tes backend lulus. Tujuh tes PostgreSQL dilewati, akses Docker Engine ditolak. Git menolak pembuatan branch dokumentasi. Tidak ada commit atau deploy.
+
+Berikutnya ikuti [prioritas tanpa kamera lokal](PLAN.md#prioritas-tanpa-kamera-lokal). Uji perangkat fisik ditunda sampai deployment privat diizinkan. Simulasi registrasi tetap lokal.
+
+### Registrasi lokal dengan data sintetis
+
+**26 Desember 2026 WITA | Codex (programmer) | UAS-15A, UAS-15B.** [Panduan demo](../README.md#simulasi-registrasi-lokal), [kontrak](REGISTRASI.md#implementasi-lokal), [API](../backend/app/registration.py), [migrasi](../backend/sql/002_registration_demo.sql) dan [tes](../backend/tests/test_registration.py) tersedia. Admin membuat identitas sintetis dan undangan. Mahasiswa memberi persetujuan, mencoba 20 sampel dan verifikasi simulasi. Admin meninjau dan dapat mencabut hasil. Tidak ada kamera, inferensi, profil aktif atau penulisan absensi dalam alur ini. UAS-15C masih menunggu penerimaan model.
+
+- Lulus 14 tes backend termasuk tujuh tes registrasi memori. Cakupan meliputi akses, sesi lintas mahasiswa, pemakaian serentak, kedaluwarsa, pembatalan, pengiriman ulang, kegagalan, tinjauan dan pencabutan. Router nonaktif pada APP_ENV server dan kesalahan validasi disamarkan. TestClient memberi peringatan deprekasi httpx.
+- Typecheck, build Next.js, render awal tiga halaman dengan React dan validasi konfigurasi Compose lulus. Peluncur sementara berhasil memulai FastAPI dan Next.js dalam uji lokal.
+- Tujuh tes PostgreSQL dilewati karena belum ada DSN uji dan Docker Engine tidak terjangkau. Belum ada migrasi pada volume pengguna. Akses localhost dari browser mengalami timeout sehingga uji interaksi desktop dan ponsel belum terverifikasi.
+- Berikutnya jalankan tes PostgreSQL terisolasi, tinjau UI pada kedua ukuran dan periksa cookie lewat proxy lokal. Git menolak pembuatan branch feat/registrasi-wajah-lokal. Pekerjaan ada di file lokal tanpa commit, push atau deploy.
+
+### Rancangan registrasi wajah
+
+**26 Desember 2026 WITA | Codex | UAS-15, UAS-15A, UAS-15B, UAS-15C, UAS-13B, UAS-07.** [Rancangan](REGISTRASI.md) dan [prototipe mandiri](../docs/registrasi-wajah.html) tersedia. Uji logika Node dengan simulasi DOM lulus untuk undangan kedaluwarsa, persetujuan, 20 sampel, penolakan, verifikasi, tinjauan admin, pembatalan dan pencabutan. Chrome headless berhenti sebelum merender pada kedua ukuran sehingga tampilan belum diverifikasi. Git menolak penulisan index.lock saat membuat branch docs/rancangan-registrasi-wajah. Perubahan lokal tanpa commit.
+
+Berikutnya bangun UAS-15A dan UAS-15B dengan data sintetis. UAS-15C menunggu validasi model dan persetujuan peserta. Belum ada perubahan endpoint, tabel, bobot atau deployment.
+
+### Rencana aplikasi sampai rilis
+
+**26 Desember 2026 WITA | Codex | UAS-14, UAS-01, UAS-06A, UAS-07A, UAS-07B, UAS-07C, UAS-07, UAS-08, UAS-10A.** [Rencana aplikasi](PLAN.md#rencana-aplikasi-sampai-rilis) disusun berdasarkan endpoint health dan ready, pratinjau kamera, SQL awal, Compose dan panduan VPS. Kontrak HTTP dan hak operator masih usulan. Tahap pertama mencakup kontrak scan, simulasi tanpa absensi, pengujian SQL terisolasi dan pemulihan Docker. Integrasi nyata menunggu verifikasi CPU dan paket peserta dari tim ML.
+
+Tujuh tes backend dan validasi konfigurasi Compose lokal lulus. Docker Engine belum dapat dihubungi sehingga uji Nginx dan transaksi Compose belum dijalankan. Branch `docs/rencana-aplikasi-absensi` gagal dibuat karena akses tulis `.git/index.lock` ditolak. Revisi ini hanya mengubah dokumentasi. Tidak ada commit atau deploy.
+
+### Integrasi model DL FINAL
+
+**26 Desember 2026 WITA | Codex (programmer) | UAS-13A, UAS-13B, UAS-07.** Pengguna mengonfirmasi pemakaian model asli teman dari DL. Dibuat `backend/app/dl_inference.py` untuk evaluasi CPU konfigurasi FINAL dengan tiga anggota serta TTA, `backend/requirements-keras.txt` untuk runtime terpisah, dan empat tes unit. Tidak ada perubahan bobot, dataset, endpoint, manifest API utama, image atau server.
+
+- Konfigurasi aktual terbaca dengan 31 label dan tiga checkpoint yang tersedia. Tujuh tes backend lulus, termasuk normalisasi RGB NHWC, agregasi TTA, keluaran tidak sah dan konfigurasi anggota. Tes baru memakai model simulasi, bukan bobot asli.
+- TensorFlow dan Keras belum terpasang. Indeks PyPI yang diuji tidak mengembalikan distribusi TensorFlow untuk lingkungan saat ini. CLI berhenti dengan pesan runtime belum tersedia. Inferensi Keras asli belum lulus verifikasi.
+- Git tidak mengizinkan pembuatan branch `feat/inferensi-keras-dl` karena `.git/index.lock` hanya dapat dibaca. Perubahan lokal tanpa commit. Pola `*.keras` ditambahkan ke pengecualian Git.
+- Berikutnya siapkan [runtime Keras](../README.md#verifikasi-model-dl-keras), jalankan verifikasi prediksi asli dan lanjutkan UAS-07A secara paralel. Paket model peserta dari tim ML tetap diperlukan untuk pencatatan nyata.
+
+### Pembagian pekerjaan integrasi
+
+**26 Desember 2026 WITA | Codex | UAS-04, UAS-05, UAS-06, UAS-07A, UAS-07, UAS-08, UAS-10, UAS-13A, UAS-13B.** Pengguna menetapkan tim ML sebagai penanggung jawab dataset, model dan evaluasi. Programmer fokus pada FE, BE, database, integrasi inferensi dan DevOps. Gunakan konfigurasi final teman sebagai acuan. PIC individu tim ML belum dikonfirmasi. Training A/B tidak memblokir aplikasi; hasil terdahulu tetap menjadi referensi.
+
+**Berikutnya.** Programmer mulai UAS-07A dan verifikasi runtime Keras UAS-13A tanpa mengubah bobot. UAS-13B menunggu paket peserta siap pakai dari tim ML. Model Kaggle dapat diuji tanpa pencatatan kehadiran; integrasi nyata menunggu penerimaan model peserta termasuk penolakan wajah asing. Tidak ada kode, model, dataset, server atau dependensi yang diubah dalam revisi ini. Pembuatan branch `docs/pembagian-tugas-integrasi` gagal karena `.git/index.lock` tidak dapat ditulis. Perubahan dokumentasi tetap lokal.
+
+### Audit paket DL
+
+**26 Desember 2026 WITA | Codex | UAS-13, UAS-13A, UAS-13B, UAS-04, UAS-05, UAS-07A, UAS-07, UAS-08.** Paket DL R1 lengkap untuk reproduksi Kaggle. [Rencana aktif](PLAN.md#penyesuaian-hasil-training-keras) mengusulkan FT60_S125 untuk percobaan kamera dan mempertahankan ensemble sebagai acuan. Belum ada model peserta yang layak mencatat absensi. API masih menyediakan health dan ready, kamera masih pratinjau lokal.
+
+**Hasil R1.** FINAL benar 347 dari 387 foto uji (89,66%, macro F1 0,890189). Baseline IMP02_FT pada split R1 yang sama benar 317 kali (81,91%, macro F1 0,817402). Selisihnya 30 foto atau 7,75 poin persentase. Target 90% belum tercapai. Perhitungan ulang dari CSV cocok dengan confusion matrix dan metrik tersimpan. Kalibrasi dan uji tidak memiliki identitas asing. Ambang `known_only_confidence` sebesar 0,0 menerima seluruh foto termasuk 40 kesalahan. FAR belum dapat diukur.
+
+| Konfigurasi | Benar pada validasi | Macro F1 | Median CPU, ms | P95 CPU, ms |
+|---|---|---|---|---|
+| FT60_S125 | 360/389 (92,54%) | 0,920949 | 24,9–27,9 | 30,0–43,3 |
+| FT80_S124 | 359/389 (92,29%) | 0,921097 | 24,3–27,3 | 30,6–38,7 |
+| FT60_S125 dengan cermin | 359/389 (92,29%) | 0,921899 | 43,4–49,2 | 59,0–77,3 |
+| Tiga FT60 | 362/389 (93,06%) | 0,928640 | 75,4–85,9 | 86,2–114,6 |
+| FINAL, tiga FT60 dengan cermin | 365/389 (93,83%) | 0,936156 | 132,2–143,8 | 152,2–224,5 |
+
+**Metode uji CPU.** Dua pengukuran lokal di Intel Core i5-12450H, PyTorch 2.11.0+cu128, FP32 di CPU, dua thread komputasi dan satu thread inter-op. Untuk pemeriksaan sementara, konfigurasi dan bobot HDF5 dari arsip Keras dibaca tanpa menjalankan notebook. Operasi MobileNetV2 disusun ulang di memori dengan padding, BatchNorm dan aktivasi dari konfigurasi. Gunakan transformasi [R1](ARCHITECTURE.md#kompatibilitas-model-untuk-uas-12), batch 16 untuk prediksi dan rata-rata probabilitas untuk cermin dan ensemble. Kedua kali, 387/387 label prediksi FINAL sama dengan `prediksi_test.csv` dan selisih confidence maksimum di bawah 0,000004. Ini mengukur kesesuaian prediksi dengan file acuan. Jumlah prediksi benar terhadap label asli tetap 347.
+
+Rentang di tabel menunjukkan dua hasil pengukuran per konfigurasi. Tiap pengukuran memakai 10 pemanasan dan 60 pemanggilan untuk satu foto validasi siap pakai, dengan urutan konfigurasi bergilir. Cermin dan agregasi dihitung, sedangkan pembacaan gambar, deteksi, resize, jaringan dan database dikecualikan. TensorFlow dan Keras belum terpasang di `.venv`. Waktu Keras asli, waktu pemindaian lengkap dan latensi VPS belum diketahui. Tidak ada bobot baru yang diekspor.
+
+**Pemeriksaan artefak lokal**
+
+- Dari 5.232 file di `machine-learning/DL/`, keempat ZIP dan 16 arsip Keras lulus CRC. Ada 12 checkpoint unik berdasarkan SHA-256. Tiga notebook B1, B2 dan FINAL terbaca, dengan 117 sel kode yang lolos pemeriksaan sintaks. Gunakan `B1_20261224_035045`, `B2_20261225_063730` dan `FINAL_20261225_124828`. Folder `B2_20261225_122024` hanya berisi satu file teks.
+- Di `hasil_absensi/perbaikan_r1/`, 12 riwayat training menghasilkan 18 konfigurasi termasuk gabungan model dan cermin. Tiga anggota `ensemble/` di FINAL identik dengan bobot di `models/`. File `faces_mobilenetv2_best.keras` identik hanya dengan `IMP02_FT60.keras` seed 123. Rata-rata macro F1 validasi lintas tiga seed untuk FT60 sebesar 0,911861 dan FT80 sebesar 0,906253.
+- Seluruh 2.562 gambar Faces dan 2.562 Original Images cocok berdasarkan SHA-256 dengan salinan di `datasets/`. Gunakan data dari root proyek satu kali. Tiga manifest lengkap cocok dengan `split_final_r1/daftar_file_split.csv`. Ada 31 kelas, 1.518 latih, 389 validasi, 268 kalibrasi dan 387 uji. Tidak ada grup dari 2.469 grup atau file identik yang menyeberang split.
+- Perhitungan ulang dHash dengan jarak Hamming maksimal 4 cocok dengan 292 pasangan tersimpan. Sebanyak 100 pasangan berlabel sama tetap di split yang sama. Dari 192 pasangan berbeda label, 101 melintasi split termasuk 25 pasangan latih–uji. Tinjau secara manual sebelum menyimpulkan kebocoran. Pertahankan split R1 untuk reproduksi. Sebanyak 214 ID uji R1 pernah masuk latih PyTorch dan 49 masuk validasi PyTorch.
+- Paket lama `machine-learning/HASIL_TRANING/` dan `machine-learning/hasil_absensi/` tidak ditemukan pada pemeriksaan ini. Catatan lama di bawah berlaku untuk tanggal audit masing-masing.
+
+**Langkah pada saat audit DL sebelum pembagian pekerjaan integrasi.** UAS-13A memeriksa prediksi dan latensi memakai Keras asli di lingkungan terpisah. UAS-07A dapat dimulai dengan prediksi simulasi. UAS-04 masih ditunda dengan 80 foto satu peserta, masing-masing 20 per sesi dan belum ada relawan asing. UAS-05 dan UAS-13B menunggu data. Pencatatan otomatis tetap nonaktif sampai kandidat peserta lulus [validasi penolakan dan uji CPU](PLAN.md#usulan-pengujian-model-peserta).
+
+**Pemeriksaan proyek.** Tiga tes backend, validasi konfigurasi Compose lokal, pemeriksaan tautan lokal pada dokumen konteks dan panduan agen, serta `git diff --check` lulus. Docker Engine tidak dapat dihubungi sehingga kedua endpoint lewat Nginx belum diuji ulang. Seluruh 5.232 file DL diabaikan Git dan tidak ada yang terlacak. Pembuatan branch `docs/rencana-dl-ensemble` gagal karena `.git/index.lock` tidak dapat ditulis. Perubahan dokumentasi dan `.gitignore` tetap lokal tanpa commit.
+
+## Riwayat verifikasi
+
+### Audit paket hasil absensi
+
+**25 Desember 2026 WITA | Codex | UAS-12D, UAS-12A, UAS-12B.** Direktori `machine-learning/hasil_absensi/20261223_012200/` cocok dengan keluaran [notebook revisi](#verifikasi-notebook-colab). Dari 71 file, ada 22 riwayat eksperimen dan tujuh checkpoint. Bobot pemenang **IMP02_FT** belum ada. Untuk melanjutkan verifikasi, cukup tambahkan satu file dari run tersebut, yaitu `faces_mobilenetv2_best.keras` di direktori run atau `IMP02_FT.keras` di subfolder `model/`. [Rencana serah terima](PLAN.md#1-serah-terima-ft06) memisahkan revisi ini dari FT06 lama yang tidak lagi tersedia di checkout.
+
+- **Data.** Rekonstruksi dari `datasets/Faces/` dengan seed 123 cocok dengan seluruh 2.367 entri manifest sampai urutan, label dan ID grup. Terdapat 2.323 grup tanpa irisan antarsplit. Seluruh 195 foto yang disisihkan sesuai daftar konflik. Jumlah foto adalah 1.402 latih, 360 validasi, 248 kalibrasi dan 357 uji.
+- **Peringkat.** Epoch terbaik dan loss validasi cocok untuk 22 riwayat. Peringkat tersimpan memuat 21 eksperimen karena IMP02_CONT_FT dilatih belakangan. Pengurutan ulang semua eksperimen berdasarkan macro F1 validasi dan cross-entropy tetap menempatkan IMP02_FT di posisi pertama (epoch 41, accuracy 86,11%, macro F1 0,854456). Dari checkpoint yang tersedia, IMP03_FT paling tinggi (84,72%, macro F1 0,838424).
+- **Bobot.** EXP01 sampai EXP05, FT04 dan IMP03_FT lulus pemeriksaan CRC dan konfigurasi dasar. Sebanyak 15 dari 22 checkpoint tidak tersedia. Pemeriksaan arsip tidak menjalankan inferensi.
+- **Metrik.** Perhitungan dari `prediksi_test.csv` cocok dengan seluruh sel confusion matrix dan metrik terkait di JSON. Hasil IMP02_FT adalah 310/357 benar (86,83%), macro F1 0,866835. Ambang 0,54 menerima 343 foto, termasuk 37 salah klasifikasi. Sebanyak 14 foto ditolak. Tidak ada relawan asing saat kalibrasi atau uji. FAR dan kelayakan absensi belum terukur.
+- **Git.** Folder hasil baru dikecualikan dari Git. Pembuatan branch `docs/audit-hasil-absensi` ditolak karena `.git` hanya dapat dibaca. Tidak ada perubahan pada model, notebook atau hasil eksperimen.
+
+### Verifikasi notebook Colab
+
+**25 Desember 2026 WITA | Codex | UAS-12A, UAS-12B, UAS-12C, UAS-08.** Notebook lokal `machine-learning/fad_Praktikum_Absensi_MobileNetV2_Clean_(1).ipynb` memuat run `hasil_absensi/20261223_012200`. Ekspor bernama sama dengan FT06 di `hasil_faces/20261222_231515`, tetapi model terpilih pada notebook adalah **IMP02_FT**. Saat notebook diperiksa, paket hasil revisi belum tersedia. [Pisahkan kedua run](PLAN.md#1-serah-terima-ft06) saat memeriksa serah terima.
+
+- **Sumber bukti.** Pemeriksaan statis mencakup 79 sel. Seluruh 36 sel kode lulus pemeriksaan sintaks. Angka model berikut berasal dari output tersimpan, tanpa menjalankan notebook atau memuat bobot. Sel 76 mencatat keberhasilan memuat ulang ekspor dan memeriksa tiga prediksi. Sel 78 terputus saat menunggu unggahan foto opsional. `UPLOAD_PHOTO` aktif meskipun petunjuk menyebut sebaliknya.
+- **Data dan masukan.** Sel 5, 10, 15, 17 dan 22 memakai TensorFlow 2.22.0, seed 123 dan [preprocessing MobileNetV2](ARCHITECTURE.md#kompatibilitas-model-untuk-uas-12). Pemeriksaan terpisah pada `datasets/Faces/` mendapatkan 2.562 foto, 292 pasangan mirip dan 195 foto tersisih karena konflik label dalam grup. Jumlah latih, validasi, kalibrasi dan uji hasil rekonstruksi cocok per kelas untuk seluruh 31 kelas. Tidak ada grup yang terpecah. Dari 357 ID uji rekonstruksi, 261 masuk latih, 59 validasi dan 37 uji FT06 lama. Konfirmasi ID persisnya masih memerlukan manifest revisi.
+- **Pemilihan model.** Pada sel 61, IMP02_FT epoch 41 mencatat accuracy validasi 86,11% dan macro F1 0,854456. FT06 ulang memakai RMSprop, dropout 0,3 dan mencapai 84,44% serta 0,832199. Sel 62 melatih IMP02_CONT_FT setelah pemeringkatan. Macro F1 validasinya 0,836634, lebih rendah dari IMP02_FT. Jika pelatihan diulang, sertakan kandidat lanjutan dalam pemeringkatan sebelum kalibrasi.
+- **Uji internal.** Sel 66 dan 69 melaporkan accuracy 86,83% (310/357) dan macro F1 0,866835. Dari angka agregat, ambang 0,54 menerima 343 foto, terdiri dari 306 benar dan 37 salah. Sebanyak 14 foto dikenal ditolak. Mode `known_only_confidence` tanpa relawan asing untuk kalibrasi dan uji tidak memberikan estimasi FAR. Angka ini belum mengukur absensi peserta.
+- **Serah terima.** UAS-12A masih menunggu konfirmasi preprocessing, versi backend dan prediksi validasi FT06 lama. Jika tim memilih IMP02_FT, ambil paket ekspor revisi lengkap dan periksa terpisah. File notebook asli tetap utuh dan dikecualikan dari Git karena output memuat gambar wajah. Branch `docs/verifikasi-notebook-ft06` tidak dapat dibuat karena izin tulis Git ditolak.
+
+### Rencana awal FT06
+
+**25 Desember 2026 WITA | Codex | UAS-12, UAS-12A, UAS-12B, UAS-12C, UAS-05, UAS-07A, UAS-07, UAS-08.** [Rencana aktif](PLAN.md#penyesuaian-hasil-training-keras) memprioritaskan penyesuaian bobot FT06 untuk demo. A dan B tetap menjadi pembanding PyTorch. Mulai dari [serah terima](PLAN.md#1-serah-terima-ft06), UAS-07A dengan prediksi simulasi dan uji kamera fisik. Lanjutkan UAS-04 saat peserta bersedia. Masih ada 80 foto dari satu peserta, masing-masing 20 per sesi.
+
+**Pemeriksaan rencana.** Arsip FT06 lolos CRC dan hash kedua salinan cocok. Konfigurasi menunjukkan Dense 512 ReLU, dropout 0,5 dan keluaran softmax 31 kelas. Konvolusi yang ditandai dapat dilatih berada di blok 13–16 dan `Conv_1`. BatchNorm dibekukan. Learning rate awal tercatat `5e-5` dalam laporan dan nilai optimizer saat disimpan sekitar `1.25e-5`. Konfirmasi jadwal dari skrip asli sebelum mereproduksi training. Pemeriksaan tautan lokal, tabel Markdown dan referensi 18 ID tugas lulus. Seluruh 5.186 file paket tetap di luar Git.
+
+**Batas verifikasi awal.** Paket awal tidak memuat skrip preprocessing FT06. Notebook yang kemudian diperiksa berasal dari run lain. Reproduksi inferensi Keras, fine-tuning peserta, kalibrasi penolakan dan integrasi FastAPI masih direncanakan. Tidak ada perubahan runtime atau bobot. Pembuatan branch `docs/rencana-ft06` ditolak karena `.git` hanya dapat dibaca. Perubahan tersimpan di direktori kerja.
+
+### Audit paket Keras
+
+- **Isi paket.** Di `machine-learning/HASIL_TRANING/` terdapat 18 arsip Keras 3.15.1. Pemeriksaan CRC dan konfigurasi seluruh arsip lulus. Semuanya memakai MobileNetV2, input 224 × 224 × 3 dan 31 keluaran softmax. Urutan label kedua laporan cocok dengan konfigurasi PyTorch. `hasil_faces/20261222_231515/` berisi 15 eksperimen dan satu salinan model terpilih. Folder `20261223_005747/` tidak berisi file. Kedua arsip di `hasil_model/` memiliki isi `model.weights.h5` yang identik.
+- **Pemilihan dan metrik.** Pada 15 riwayat, loss validasi yang dilaporkan cocok dengan nilai minimum masing-masing. SHA-256 `faces_mobilenetv2_best.keras` cocok dengan `model/FT06.keras`. Perhitungan ulang kedua confusion matrix uji cocok dengan laporan, yaitu 329/385 dan macro F1 0,8487 untuk FT06 serta 294/385 dan 0,7519 untuk `hasil_model`. Keras dan TensorFlow tidak terpasang di `.venv`. Paket tidak menyertakan skrip training atau notebook. Inferensi Keras belum diulang. Konfirmasi [normalisasi FT06](ARCHITECTURE.md#kompatibilitas-model-untuk-uas-12) dengan pembuatnya.
+- **Sumber data.** Metadata cocok untuk 2.562 ID. Semua 2.562 JPEG `Faces` terbaca pada 160 × 160 dan cocok per SHA-256 dengan sumber di `datasets/Faces/`. Salinan `Original Images` hanya memuat 2.557 dari 2.562 ID dan satu file yang tersedia berbeda hash. Tetap gunakan `datasets/` di root. Jangan gabungkan dua salinan.
+- **Pembagian.** Daftar split `hasil_faces` mencakup setiap ID sekali dengan label sesuai. Lima pasangan identik di `Faces` berada dalam split masing-masing. Ada 45 pasangan lintas split dengan jarak dHash maksimal empat, delapan di antaranya berlabel sama. Ini penanda untuk ditinjau, belum membuktikan duplikasi. Pencocokan nama file dengan manifest PyTorch menemukan 216 ID uji Keras di latih PyTorch dan 56 di validasi PyTorch. Perbandingan utama harus memakai sesi pribadi yang sama dan terpisah.
+
+### Uji ulang PyTorch UAS-05B
+
+Hash manifest dan bobot ImageNet cocok dengan konfigurasi. Checkpoint epoch 4 dimuat dengan `weights_only=True` dan urutan label diperiksa. Seluruh 366 gambar validasi berhasil dicrop. Uji CUDA [check_gpu.py](../machine-learning/check_gpu.py) lulus. Pada pengujian berikut, setiap gambar diproses satu kali untuk membandingkan input yang sama di CPU dan GPU tanpa training ulang.
+
+| Perangkat dan mode | Benar / 366 | Macro F1 | Prediksi berbeda dari CPU |
+|---|---|---|---|
+| Core i5-12450H, FP32, batch 1 | 327 | 0,8791 | 0 |
+| RTX 4050 Laptop, FP32, batch 32 | 327 | 0,8791 | 0 |
+| RTX 4050 Laptop, input disimpan FP16 lalu dihitung FP32, batch 32 | 327 | 0,8791 | 0 |
+| RTX 4050 Laptop, input FP32 dengan autocast BF16, batch 32 | 329 | 0,8852 | 3 |
+| RTX 4050 Laptop, input disimpan FP16 dengan autocast BF16 seperti [training](../machine-learning/train_kaggle.py), batch 32 | 328 | 0,8823 | 3 |
+
+Konfigurasi presisi saat validasi asli mereproduksi confusion matrix yang tersimpan. Pada pengukuran CPU terpisah dengan dua thread, median inferensi 28,0 ms dan p95 32,5 ms untuk 356 gambar setelah 10 gambar pemanasan. Pengukuran hanya mencakup forward pass model Kaggle, tanpa decode, deteksi, jaringan atau database. Uji kembali ambang peserta dan waktu satu pemindaian penuh di perangkat demo.
+
+### Pemeriksaan aplikasi dan Git
+
+**25 Desember 2026 WITA | Codex | UAS-01, UAS-11, UAS-12.** Tiga tes unit health dan ready serta validasi Compose lokal lulus. Docker Engine tidak tersedia sehingga pengujian melalui Nginx tertahan. Referensi lokal `main` dan `origin/main` sama di `c7d0754`. Visibilitas GitHub belum diperiksa. Pembuatan branch `docs/rencana-integrasi-model` ditolak karena `.git` hanya dapat dibaca. Perubahan tetap di file kerja. [Aturan pengecualian](../.gitignore) mencakup seluruh 5.186 file paket dan tidak ada file paket yang dilacak Git. Tidak ada push atau deploy.
+
+## Riwayat serah terima
 
 **22 Desember 2026 WITA | Codex | UAS-10**. [Panduan Ubuntu](../docs/DEPLOY-VPS.md) dan [Nginx host](../infrastructure/nginx/uas.mrizqullah.my.id.conf) siap ditinjau. Compose lokal dan server lulus validasi, password kosong ditolak, 3 tes backend lulus dan arsip demo berisi 18 berkas aplikasi tanpa data pribadi atau rahasia. Docker Desktop gagal menyala, Nginx lokal tidak tersedia dan perubahan belum dipasang di VPS. Git menolak pembuatan branch dan belum memiliki remote. Saat pemasangan, verifikasi target dan versi, jalankan nginx -t, uji 401 tanpa login, HTTPS, health, ready dan kamera fisik. Akses demo terbatas pada pratinjau dan pemeriksaan koneksi.
 

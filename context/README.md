@@ -1,16 +1,18 @@
 # Konteks pengerjaan Kelompok 17
 
-Proyek UAS ini membangun absensi wajah berbasis MobileNetV2. Training direncanakan di RTX 4050 lokal. Aplikasi menggunakan Next.js, FastAPI, PostgreSQL dengan SQL langsung, dan Docker Compose dengan konfigurasi laptop dan server terpisah.
+Proyek UAS ini membangun absensi wajah berbasis MobileNetV2. Tim ML menangani dataset, training dan ekspor model. Programmer menangani frontend, backend, database, integrasi model dan DevOps. Aplikasi menggunakan Next.js, FastAPI, PostgreSQL dengan SQL langsung, dan Docker Compose dengan konfigurasi laptop dan server terpisah.
 
 Tim terdiri dari Andrian Wahyu Syahputra, M. Rizqullah, Baiq Fadilatul Islamiah, dan M. Sulthan. Setiap anggota dapat mengambil tugas yang PIC-nya masih kosong.
 
 | Dokumen | Kapan dibaca |
 |---|---|
-| [PLAN.md](PLAN.md) | Tujuan, urutan pekerjaan dan riwayat keputusan |
+| [PLAN.md](PLAN.md) | [Rencana aplikasi sampai rilis](PLAN.md#rencana-aplikasi-sampai-rilis), [integrasi model](PLAN.md#penyesuaian-hasil-training-keras), eksperimen pembanding, urutan kerja dan riwayat keputusan |
+| [REGISTRASI.md](REGISTRASI.md) | [Prototipe interaktif](../docs/registrasi-wajah.html), tahapan mahasiswa dan admin, API, privasi dan penerimaan profil |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Alur data, komponen, teknologi dan tahap implementasi |
 | [GITHUB.md](GITHUB.md) | Batas publikasi kode, data dan hasil eksperimen |
 | [STATUS.md](STATUS.md) | Untuk melihat hasil terakhir, pemeriksaan dan kendala |
 | [TASKS.md](TASKS.md) | Untuk memilih tugas, mencatat PIC dan melihat kriteria selesai |
+| [SERAH-TERIMA.md](SERAH-TERIMA.md) | Checklist pekerjaan tersisa, paket dari tim ML dan kriteria penerimaan programmer |
 | [README proyek](../README.md) | Untuk memasang dependensi dan menjalankan aplikasi |
 | [AGENTS.md](../AGENTS.md) | Untuk mengikuti aturan teknis, Git dan serah terima |
 

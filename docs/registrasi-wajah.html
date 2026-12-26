@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Prototipe registrasi wajah · Kelompok 17</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f0;color:#14362c;font:16px/1.55 "Segoe UI",sans-serif}main{max-width:1090px;margin:auto;padding:24px}
+header,footer,.line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header,footer{padding:14px 0;border-bottom:1px solid #bacbc0}footer{border:0;border-top:1px solid #bacbc0;color:#43594f;font-size:14px}
+header b{font-size:19px;letter-spacing:-.5px}small{font-size:14px;color:#43594f}article{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:5%;padding:46px 0}
+figure{margin:0;border-radius:26px;background:radial-gradient(ellipse at 48% 35%,#365b4b,#12291f 85%);color:white;overflow:hidden;position:relative}
+svg{width:100%;display:block;max-height:470px}figcaption{text-align:center;padding:14px;background:#0e211b;color:#e4efea}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.1;letter-spacing:-1.6px;margin:16px 0}p{color:#43594f;margin:12px 0 20px}
+button{font:inherit;font-weight:600;border:1px solid #9eb4a6;border-radius:12px;background:transparent;color:inherit;padding:10px 16px;cursor:pointer}button:hover{background:#dce8dc}
+.primary{background:#143f31;color:white;border:0;width:100%;padding:15px;margin:18px 0 10px}.primary:hover{background:#265c49}button:disabled{opacity:.45;cursor:default}
+label{display:flex;align-items:flex-start;gap:10px;padding:12px 0}input{accent-color:#14362c;width:20px;height:20px;flex:none}
+progress{width:100%;height:12px;accent-color:#25644b}#msg{color:#8a3714;font-weight:600}#msg:empty{display:none}
+.note{background:white;border-radius:14px;padding:14px 17px;margin:12px 0}.note b{display:block}button:focus-visible,input:focus-visible{outline:3px solid #4085cc;outline-offset:3px}
+@media(max-width:720px){main{padding:14px}article{display:block;padding:20px 0}figure{margin-bottom:20px}svg{height:210px}figcaption{padding:8px}h1{margin:9px 0}header b{font-size:16px}}
+</style>
+<main>
+<header><b>Universitas Bumigora · Kelompok 17</b><small>Prototipe interaktif</small></header>
+<article>
+<figure>
+<svg viewBox="0 0 430 410" aria-label="Ilustrasi posisi wajah" role="img">
+<path d="M62 98V61H99 M331 61H368V98 M368 304V341H331 M99 341H62V304" stroke="#c5f0a8" stroke-width="3" fill="none"/>
+<ellipse cx="215" cy="190" rx="125" ry="157" fill="none" stroke="#c5f0a8" stroke-dasharray="5 6" stroke-width="2"/>
+<path d="M60 410 Q69 337 179 319 L180 260H250L251 319Q361 337 370 410" fill="#7ba18e"/>
+<path d="M162 321Q215 379 268 321Q353 337 370 410H60Q70 333 162 321" fill="#c5f0a8"/>
+<rect x="121" y="85" width="188" height="222" rx="94" fill="#a2c6b3"/>
+<path d="M121 198Q97 59 199 66Q310 54 309 188L290 162Q271 143 270 117Q200 162 144 149Z" fill="#102d24"/>
+<g id="face" stroke="#214538" stroke-width="5" stroke-linecap="round" fill="none">
+<path d="M154 183q14-8 30-3M246 180q16-5 30 3M215 200l-6 28h12M195 254q20 10 40 0"/>
+<path d="M171 200v4M259 200v4" stroke-width="10"/></g>
+<g id="ok" visibility="hidden"><circle cx="215" cy="204" r="86" fill="#14362c"/><path d="M172 204l29 28 58-61" fill="none" stroke="#c5f0a8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
+<figcaption id="caption"></figcaption>
+</figure>
+<section id="panel" aria-live="polite"></section>
+</article>
+<footer><span>Simulasi lokal tanpa akses kamera, jaringan, atau penyimpanan.</span><button id="reset">Ulangi demo</button></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const poses=['Hadap lurus ke kamera','Menoleh sedikit ke kiri','Menoleh sedikit ke kanan','Sedikit mendongak','Sedikit menunduk']
+const offsets=[[0,0],[-17,0],[17,0],[0,-11],[0,11]]
+let step=0,count=0
+function show(next){
+ step=next
+ const pose=step===2?Math.floor(count/4):0
+ const [dx,dy]=offsets[pose]
+ el('face').setAttribute('transform','translate('+dx+' '+dy+')')
+ el('ok').setAttribute('visibility',step===6?'visible':'hidden')
+ const screens=[
+ ['Periksa undangan','Buka undangan pribadi dari admin. Pastikan identitas yang ditampilkan sesuai sebelum melanjutkan.','Gunakan undangan contoh','Kamera belum aktif'],
+ ['Persetujuan wajah','Sampel diproses untuk membuat referensi absensi. Foto mentah dibuang setelah diproses. Anda bisa membatalkan atau meminta penghapusan referensi kepada admin.','Mulai simulasi kamera','Menunggu persetujuan'],
+ [poses[pose],'Pastikan hanya satu wajah dalam bingkai. Ambil satu sampel setiap kali Anda siap.','Ambil satu sampel','Panduan posisi · '+(pose+1)+' dari 5'],
+ ['Verifikasi wajah','Ambil satu sampel baru untuk dibandingkan dengan referensi. Sampel ini tidak ditambahkan ke 20 sampel pendaftaran.','Coba verifikasi berhasil','Hadap lurus ke kamera'],
+ ['Menunggu admin','Verifikasi contoh berhasil. Admin perlu memastikan identitas Anda secara langsung sebelum mengaktifkan profil.','Lihat simulasi admin','Kamera dihentikan'],
+ ['Tinjau pendaftaran','Periksa identitas mahasiswa langsung melalui pertemuan atau panggilan terpisah. Minta pengambilan ulang jika masih ragu.','Aktifkan profil contoh','Panel admin · simulasi'],
+ ['Profil aktif','Dalam simulasi ini mahasiswa sudah bisa memulai pemindaian absensi. Aktivasi tidak mencatat kehadiran.','Simulasikan pencabutan','Persetujuan admin selesai'],
+ ['Pendaftaran ditutup','Pada aplikasi, sesi dan referensi yang dibatalkan harus dihapus. Pendaftaran berikutnya memerlukan undangan baru.','Kembali ke awal','Kamera nonaktif']
+ ]
+ const [heading,desc,action,cap]=screens[step]
+ el('caption').textContent=cap
+ let body='<small>'+(step===5?'Admin':'Mahasiswa')+' / Registrasi wajah</small><h1 tabindex="-1">'+heading+'</h1><p>'+desc+'</p>'
+ if(step===0||step===5)body+='<div class="note"><b>Mahasiswa contoh</b>NIM disamarkan · Undangan simulasi</div>'
+ if(step===1||step===5)body+='<label><input id="agree" type="checkbox">'+(step===1?'Saya setuju data wajah diproses untuk absensi.':'Saya sudah mencocokkan identitas mahasiswa.')+'</label>'
+ if(step===2)body+='<div class="line"><b>'+count+' dari 20 sampel</b><small>Posisi ini '+count%4+'/4</small></div><progress aria-label="Sampel diterima" max="20" value="'+count+'"></progress>'
+ body+='<div id="msg" role="alert"></div><button class="primary" id="next">'+action+'</button><div class="line">'
+ if(step<=3||step===5)body+='<button id="fail">'+['Undangan kedaluwarsa','Izin ditolak','Sampel buram','Wajah tidak cocok','','Minta ulang'][step]+'</button>'
+ if(step>=1&&step<=4)body+='<button id="cancel">Batalkan</button>'
+ el('panel').innerHTML=body+'</div>'
+ if(el('agree')){
+   el('next').disabled=true
+   el('agree').onchange=()=>el('next').disabled=!el('agree').checked
+ }
+ el('next').onclick=()=>{
+   if(step===7)return reset()
+   if(step===2&&++count<20)return show(2)
+   show(step+1)
+ }
+ if(el('fail'))el('fail').onclick=()=>{
+   if(step===5){count=0;show(7);return}
+   if(step===0)el('next').disabled=true
+   el('msg').textContent=['Minta undangan baru kepada admin. Ulangi demo untuk mencoba kembali.','Aktifkan izin kamera di browser, lalu coba lagi.','Foto belum diterima. Tahan posisi dan coba lagi.','Verifikasi gagal. Coba kembali atau batalkan pendaftaran.'][step]
+ }
+ if(el('cancel'))el('cancel').onclick=()=>{count=0;show(7)}
+}
+function reset(){count=0;show(0)}
+el('reset').onclick=reset
+reset()
+</script>
+</html>

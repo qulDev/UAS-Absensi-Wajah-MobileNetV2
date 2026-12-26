@@ -1,10 +1,73 @@
 # Absensi wajah | Kelompok 17
 
-Prototipe UAS Deep Learning Universitas Bumigora. Halaman utama menyediakan pratinjau kamera dan pemeriksaan koneksi API serta PostgreSQL. Pengumpulan foto dan training Kaggle berjalan lokal lewat Python. Integrasi pengenalan peserta dan pencatatan kehadiran mengikuti UAS-07.
+Prototipe UAS Deep Learning Universitas Bumigora. Halaman utama menyediakan pratinjau kamera dan pemeriksaan koneksi API serta PostgreSQL. Tim ML menangani pengumpulan foto, training dan ekspor model. Programmer menggunakan artefak yang diserahkan sesuai [rencana integrasi](context/PLAN.md#penyesuaian-hasil-training-keras). Skrip training Python tetap tersedia sebagai referensi. Integrasi pengenalan peserta dan pencatatan kehadiran mengikuti UAS-07.
 
 ## Coba pratinjau kamera
 
 Jalankan `bun run dev` di folder `frontend`, lalu buka [localhost:3000](http://localhost:3000). Pilih **Aktifkan kamera**, izinkan akses, lalu pilih **Matikan kamera** setelah selesai. Pratinjau dapat digunakan tanpa API dan database. Kamera browser membutuhkan localhost atau HTTPS.
+
+## Simulasi registrasi lokal
+
+Gunakan data contoh yang dibuat server. Simulasi tidak membuka kamera, mengaktifkan profil nyata atau menulis ke tabel kehadiran riil. API absensi contoh menggunakan penyimpanan terpisah.
+
+### Tanpa Docker
+
+Setelah dependensi API dan frontend terpasang, jalankan dari root di PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe .\demo-registration.py
+```
+
+Buat sandi sementara minimal 12 karakter saat diminta. Buka http://localhost:3017/login setelah Next.js siap. API memakai port 8017. Hentikan dengan Ctrl+C. Semua sesi dan data contoh hilang saat API berhenti. Mode ini tidak memerlukan PostgreSQL sehingga pemeriksaan kesiapan database pada halaman utama bisa gagal.
+
+### Dengan PostgreSQL lokal
+
+Atur `DEMO_ADMIN_PASSWORD` dengan nilai privat minimal 12 karakter di .env lokal. Untuk volume lama, setelah backup dan sebelum menjalankan API baru, terapkan migrasi yang belum dijalankan secara berurutan dari root di PowerShell. Jika 002 sudah diterapkan, cukup jalankan 003.
+
+```powershell
+docker compose --env-file .env -f compose.yaml up -d db
+Get-Content -Raw backend/sql/002_registration_demo.sql | docker compose --env-file .env -f compose.yaml exec -T db psql -v ON_ERROR_STOP=1 -U attendance -d attendance
+Get-Content -Raw backend/sql/003_attendance_demo.sql | docker compose --env-file .env -f compose.yaml exec -T db psql -v ON_ERROR_STOP=1 -U attendance -d attendance
+docker compose --env-file .env -f compose.yaml up --build -d
+```
+
+Volume baru menjalankan seluruh SQL otomatis. Buka http://localhost:8080/login. Gunakan localhost untuk cookie Secure.
+
+### Uji alur
+
+1. Masuk dengan sandi operator. Pilih **Tambah mahasiswa contoh**, **Buat undangan**, lalu **Buka di tab baru**. Jangan bagikan tautan atau tangkapan layar. Satu profil browser memiliki satu sesi mahasiswa.
+2. Cocokkan empat karakter terakhir kode, centang persetujuan, lalu mulai simulasi. Uji kondisi izin ditolak, sampel buram, kosong atau ganda. Progres harus tetap.
+3. Ambil 20 sampel sintetis secara manual, lalu pilih verifikasi. Tiga kegagalan mengakhiri sesi.
+4. Di tab admin pilih **Perbarui daftar**, periksa identitas contoh, lalu setujui atau minta daftar ulang. Di tab mahasiswa pilih **Periksa status**. Coba pencabutan di tab admin.
+
+Untuk tes API pasang `backend/requirements-test.txt` di .venv bersama dependensi backend. Jalankan `python -m unittest discover -s backend/tests`. Tes PostgreSQL hanya berjalan jika `REGISTRATION_TEST_DSN` menunjuk database uji terisolasi yang mengizinkan pembuatan skema sementara. Jangan gunakan database aplikasi atau server. Tes membuat dan menghapus skema acak sendiri. Jangan mencetak DSN.
+
+Untuk menjalankan seluruh tes PostgreSQL lokal tanpa menyentuh volume aplikasi, gunakan `./test-postgres.ps1` dari root ketika akses Docker tersedia. Skrip membuat container PostgreSQL 17 sementara dengan port loopback acak dan data di memori container, menjalankan tes, kemudian menghentikan container tersebut.
+
+### Pemindaian dan riwayat contoh (UAS-06A, UAS-07C)
+
+Setelah login dan menyetujui mahasiswa contoh, buka navigasi **Pemindaian** di halaman mahasiswa atau /attendance. Pilih kondisi sintetis, mulai sesi dan kirim satu bingkai setiap kali menekan tombol. Jika mahasiswa contoh terdaftar dan tiga hasil cocok berurutan, respons server menampilkan Hadir. Ulangi untuk menguji Sudah absen. Tombol Hentikan sesi mengakhiri pemindaian. Tab tersembunyi atau halaman ditutup juga menghentikan sesi lokal dan meminta server menghapusnya; sesi yang gagal dikonfirmasi kedaluwarsa dalam lima menit sejak dibuat. Catatan yang telah diterima tetap tersedia.
+
+Buka **Riwayat** atau /history untuk memuat catatan contoh pada tanggal WITA yang dipilih. UI menampilkan data yang diterima server, termasuk keadaan kosong, gagal dan coba lagi. Tidak ada upload foto atau akses kamera di halaman simulasi.
+
+Unit test frontend berjalan tanpa Docker atau kamera. Dari frontend jalankan:
+
+```powershell
+bun run test
+bun run typecheck
+bun run build
+```
+
+### API absensi sintetis (UAS-07A)
+
+Setelah mahasiswa contoh disetujui, API dapat diuji tanpa kamera melalui [kontrak simulasi](context/PLAN.md#kontrak-api-simulasi-yang-tersedia) dan dokumentasi FastAPI `/api/docs`. UI pemindaian dan riwayat contoh tersedia. Gunakan cookie admin dan header `X-Demo-Action: 1`.
+
+1. Buat sesi dengan `POST /api/attendance/sessions` menggunakan JSON kosong.
+2. Ambil bingkai sintetis dari `GET /api/attendance/demo-frames/dikenali` lalu kirim bytes PNG ke `POST /api/attendance/scan` dengan header `Content-Type: image/png`, `X-Scan-Session` berisi ID sesi, dan `X-Frame-Id` berupa UUID unik per bingkai.
+3. Setelah tiga hasil contoh berturut-turut, respons pertama adalah `hadir`. Tiga hasil berikutnya untuk mahasiswa yang sama pada hari WITA yang sama menghasilkan `sudah_absen`. Respons selalu berisi `simulation: true` saat sukses. Riwayat contoh tersedia melalui `GET /api/attendance?date=YYYY-MM-DD`.
+4. Uji bingkai `kosong`, `ganda`, `asing`, `orang_lain`, dan `model_gagal`. Jangan kirim foto atau mengambil kamera nyata. Hentikan sesi melalui `DELETE /api/attendance/sessions/{session_id}`.
+
+Mode PostgreSQL menggunakan `demo_attendance`, terpisah dari `attendance`. Mode memori menghapus data saat API berhenti. SQL untuk tabel riil hanya dipanggil oleh tes skema terisolasi sampai integrasi peserta UAS-07 disetujui. Router simulasi dinonaktifkan di server.
 
 ## Pilih lingkungan
 
@@ -63,6 +126,28 @@ docker compose --env-file .env.server -f compose.server.yaml exec -T db psql -v 
 Indeks unik membatasi satu catatan per mahasiswa per tanggal WITA. Tes unit memakai mock koneksi. Endpoint health memeriksa proses dan ready memeriksa akses tabel. Keduanya harus mengembalikan status ok saat integrasi aktif.
 
 ## Model dan data
+
+### Verifikasi model DL Keras
+
+Gunakan bobot asli teman di `machine-learning/DL/` dan salinan gambar Kaggle yang telah ada di `datasets/Faces/`. Jangan menjalankan ulang notebook training. Dari root proyek, buat environment inferensi terpisah di bawah direktori yang telah diabaikan Git.
+
+Jika NumPy dan Pillow telah tersedia di `.venv`, periksa kelengkapan arsip, manifest dan konsistensi referensi tanpa memasang TensorFlow:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m backend.app.dl_inference --audit-only
+```
+
+Untuk reproduksi inferensi asli:
+
+```powershell
+.\.venv\Scripts\python.exe -m venv .venv/keras-dl
+.\.venv\keras-dl\Scripts\python.exe -m pip install -r backend/requirements-keras.txt
+.\.venv\keras-dl\Scripts\python.exe -B -m backend.app.dl_inference
+```
+
+Versi TensorFlow 2.22.0 dan Keras 3.15.1 mengikuti metadata notebook. Instalasi membutuhkan distribusi yang cocok dengan Python dan platform. Verifikasi berjalan di CPU, membandingkan validasi setiap anggota tanpa TTA dan ensemble dengan TTA sebelum mengulang prediksi uji terkunci. Hasil hanya dilaporkan secara agregat. Skrip tidak memuat optimizer, melakukan training, mengubah checkpoint atau menulis database. Audit struktural telah lulus; runtime Keras asli belum terverifikasi pada laptop ini karena pip tidak menemukan distribusi TensorFlow melalui indeks yang diuji. Minta lingkungan CPU reproduktif melalui [serah terima tim ML](context/SERAH-TERIMA.md).
+
+### Referensi eksperimen lokal
 
 Jalankan dari root proyek di PowerShell. Audit membaca Kaggle di `datasets/`. Pengambilan foto memakai kamera lokal dan dapat berjalan tanpa Docker.
 
