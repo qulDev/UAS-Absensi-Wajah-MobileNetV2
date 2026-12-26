@@ -68,6 +68,10 @@ body {
   font-size: 0.9rem;
 }
 .camera-privacy svg { flex-shrink: 0; margin-top: 0.18rem; }
+.demo-entry { margin-top: 1.15rem; display: grid; gap: .4rem; }
+.demo-entry a { width: fit-content; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.demo-entry a:focus-visible { outline: 3px solid #287451; outline-offset: 4px; }
+.demo-entry p { font-size: .9rem; }
 .station-footer { border: 0; border-top: 1px solid var(--line); padding-block: 1rem; }
 @media (max-width: 720px) {
   .station-content { grid-template-columns: minmax(0, 1fr); }

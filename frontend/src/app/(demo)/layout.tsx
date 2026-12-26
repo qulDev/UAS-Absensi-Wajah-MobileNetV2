@@ -1,12 +1,13 @@
 import { ScanFace } from "lucide-react";
 import { notFound } from "next/navigation";
+import { demoEnabled } from "../demo-mode";
 import "./demo.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Absensi wajah | Universitas Bumigora", referrer: "no-referrer" };
 
 export default function DemoLayout({ children }: { children: React.ReactNode }) {
-  if (process.env.NODE_ENV !== "development" && process.env.REGISTRATION_DEMO !== "1") notFound();
+  if (!demoEnabled()) notFound();
   return (
     <main className="station demo">
       <header className="station-header">

@@ -18,12 +18,12 @@ Browser membuka Next.js melalui Nginx. Tombol **Periksa koneksi** memanggil `/ap
 | API | Python 3.12, FastAPI, Uvicorn, psycopg 3. Backend menentukan identitas, waktu dan izin akses. | [Endpoint](../backend/app/main.py) dan [dependensi](../backend/requirements.txt) |
 | Penyimpanan | PostgreSQL 17, SQL langsung tanpa ORM. Tabel students dan attendance memakai indeks unik mahasiswa per tanggal Asia/Makassar. | [SQL awal](../backend/sql/001_init.sql) |
 | Laptop | Docker Compose dan Nginx pada 127.0.0.1:8080, database attendance | [Compose lokal](../compose.yaml) |
-| VPS | Compose terpisah pada 127.0.0.1:8180, database attendance_server. Nginx container meneruskan /api/ ke FastAPI dan rute lain ke Next.js. | [Compose server](../compose.server.yaml) |
+| VPS | Target awal Ubuntu 4 vCPU/8 GB dengan Compose terpisah pada 127.0.0.1:8180, database attendance_server. Nginx container meneruskan /api/ ke FastAPI dan rute lain ke Next.js. | [Compose server](../compose.server.yaml) |
 | Demo privat (konfigurasi tersedia, belum diterapkan) | Cloudflare Full (strict) ke uas.mrizqullah.my.id. Nginx host memeriksa login tim, membatasi permintaan dan ukuran unggahan 2 MiB, lalu meneruskan trafik ke port 8180 tanpa header Authorization. | [Nginx host](../infrastructure/nginx/uas.mrizqullah.my.id.conf) dan [panduan](../docs/DEPLOY-VPS.md) |
 
 ## Kompatibilitas model untuk UAS-12
 
-[Rencana Keras](PLAN.md#penyesuaian-hasil-training-keras) memakai DL R1 dari tim ML. Programmer bertanggung jawab atas integrasi inferensi, FE, BE, database dan deployment. Bobot serta metode pengenalan peserta diserahkan tim ML. A dan B menjadi referensi akademik. API lokal melayani simulasi registrasi, absensi dan riwayat tanpa inferensi.
+[Rencana Keras](PLAN.md#penyesuaian-hasil-training-keras) memakai DL R1 dari tim ML. Programmer bertanggung jawab atas integrasi inferensi, FE, BE, database dan deployment. Sumber bobot integrasi tetap tiga anggota asli `FINAL_ENS_SEED_TTA` dari tim ML, tanpa model pengganti, fine-tuning atau training ulang. Pengenalan peserta memerlukan metode tambahan tervalidasi yang memakai bobot asli; penggunaan sebagai ekstraktor fitur masih usulan. A dan B hanya menjadi referensi akademik. API lokal melayani simulasi registrasi, absensi dan riwayat tanpa inferensi.
 
 | Artefak | Masukan dan pengolahan | Keluaran Kaggle |
 |---|---|---|
@@ -39,7 +39,7 @@ Dalam [paket DL](STATUS.md#audit-paket-dl), ikat run, manifest, urutan `class_na
 
 ## Registrasi lokal
 
-Next.js menyediakan halaman simulasi admin di `/login` dan `/students`, serta halaman mahasiswa di `/register`. [Router simulasi](../backend/app/registration.py) memakai satu operator lokal dan sesi terpisah untuk mahasiswa. [Penyimpanan](../backend/app/demo_store.py) memakai memori dengan kunci satu proses atau [PostgreSQL](../backend/sql/002_registration_demo.sql) dengan kunci baris mahasiswa sintetis. Lihat [kontrak simulasi](REGISTRASI.md#implementasi-lokal). Mode server tidak mendaftarkan router ini.
+Next.js menyediakan halaman simulasi admin di `/login` dan `/students`, serta halaman mahasiswa di `/register`. [Router simulasi](../backend/app/registration.py) memakai satu operator lokal dan sesi terpisah untuk mahasiswa. [Penyimpanan](../backend/app/demo_store.py) memakai memori dengan kunci satu proses atau [PostgreSQL](../backend/sql/002_registration_demo.sql) dengan kunci baris mahasiswa sintetis. Lihat [kontrak simulasi](REGISTRASI.md#implementasi-lokal). Mode server tidak mendaftarkan router ini. Halaman utama hanya menampilkan tautan simulasi ketika `REGISTRATION_DEMO=1` di frontend dan `APP_ENV` bukan `server`; layout simulasi memakai gerbang yang sama. Compose server menetapkan `APP_ENV=server` untuk frontend dan backend. Mode biasa tetap menyediakan pratinjau tanpa pencatatan.
 
 ## Alur yang direncanakan
 
@@ -56,6 +56,8 @@ Next.js menyediakan halaman simulasi admin di `/login` dan `/students`, serta ha
 
 Build API saat ini hanya mencakup `backend/`. Usulan menggunakan adapter inferensi Keras CPU di backend FastAPI dengan dependensi runtime dari paket tim ML. Uji dahulu di lingkungan terpisah sebelum mengunci dependensi image API. Model dimuat dari lokasi privat hanya-baca di luar image. Tidak perlu layanan ML terpisah kecuali ada kebutuhan kompatibilitas yang terbukti.
 
-Adapter evaluasi lokal [dl_inference.py](../backend/app/dl_inference.py) membaca konfigurasi FINAL, memeriksa integritas arsip dan kontrak tensor, manifest, grup split serta konsistensi metrik referensi. Mode `--audit-only` tidak memuat bobot atau melakukan inferensi. Mode reproduksi CPU mensyaratkan TensorFlow 2.22.0 dan Keras 3.15.1, menormalkan gambar Faces, membandingkan validasi tiap anggota tanpa TTA dan ensemble dengan TTA sebelum menjalankan uji terkunci. Dependensi [requirements-keras.txt](../backend/requirements-keras.txt) dipasang terpisah. Adapter ini belum dipanggil dari endpoint dan tidak mencatat kehadiran. Tidak ada perubahan image API.
+Mode `setup-local.ps1 -VerifyKeras` memakai environment CPU terpisah di `.venv/keras-dl`. Setup aplikasi standar tidak memasang PyTorch. Opsi `-IncludeTraining` hanya untuk eksperimen akademik. Pemeriksaan SHA-256 mengikat ketiga arsip ke salinan FINAL lokal sebelum audit atau pemuatan.
+
+Adapter evaluasi lokal [dl_inference.py](../backend/app/dl_inference.py) membaca konfigurasi FINAL, memeriksa integritas arsip dan kontrak tensor, manifest, grup split serta konsistensi metrik referensi. Mode `--audit-only` tidak memuat bobot atau melakukan inferensi. Mode reproduksi CPU mensyaratkan TensorFlow 2.22.0 dan Keras 3.15.1, menormalkan gambar Faces, membandingkan validasi tiap anggota tanpa TTA dan ensemble dengan TTA sebelum menjalankan uji terkunci. Dependensi [requirements-keras.txt](../backend/requirements-keras.txt) dipasang terpisah. Reproduksi CPU pada versi runtime asli telah lulus berdasarkan [hasil uji pengguna](STATUS.md#reproduksi-keras-asli-lulus). Adapter ini belum dipanggil dari endpoint dan tidak mencatat kehadiran. [Calon ekstraktor fitur](../backend/app/dl_features.py) memakai tiga bobot FINAL terverifikasi SHA-256, model tanpa training dan keluaran Dense 512 untuk crop RGB dengan preprocessing Keras asli. Tensor N x 3 x 2 x 512 menjaga seed dan view asli/cermin terpisah. Tidak memiliki pencocokan identitas, agregasi referensi, ambang atau penyimpanan; perlu validasi tim ML sebelum integrasi. Tidak ada perubahan image API.
 
 Detail versi mengikuti manifest dan [lockfile frontend](../frontend/bun.lock). Paket yang tercantum di manifest masih perlu diverifikasi pada setiap mesin.

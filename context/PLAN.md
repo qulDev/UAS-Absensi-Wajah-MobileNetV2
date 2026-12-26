@@ -4,18 +4,20 @@ Tujuan demo adalah mengenali satu pengguna terdaftar lewat kamera laptop, menola
 
 ## Rencana aplikasi sampai rilis
 
-**Target pertama** adalah [registrasi wajah](REGISTRASI.md) sebelum absensi. [Prototipe interaktif](../docs/registrasi-wajah.html) menyimulasikan undangan, persetujuan, pengambilan manual, verifikasi dan aktivasi admin. Saat ini [halaman kamera](../frontend/src/app/page.tsx) menyediakan pratinjau dan cek koneksi. [FastAPI](../backend/app/main.py) mempertahankan health dan ready serta menyediakan [registrasi simulasi lokal](REGISTRASI.md#implementasi-lokal) bersama Next.js. Uji transaksi PostgreSQL dan tampilan browser masih tertunda. [Skema awal](../backend/sql/001_init.sql) sudah menyediakan mahasiswa, kehadiran dan indeks unik harian WITA.
+**Target pertama** adalah [registrasi wajah](REGISTRASI.md) sebelum absensi. [Prototipe interaktif](../docs/registrasi-wajah.html) menyimulasikan undangan, persetujuan, pengambilan manual, verifikasi dan aktivasi admin. Saat ini [halaman kamera](../frontend/src/app/page.tsx) menyediakan pratinjau dan cek koneksi. [FastAPI](../backend/app/main.py) mempertahankan health dan ready serta menyediakan [registrasi simulasi lokal](REGISTRASI.md#implementasi-lokal) bersama Next.js. Uji transaksi PostgreSQL sudah lulus dari terminal pengguna. Health dan ready lewat Nginx sudah lulus pada browser; uji visual/interaksi build terbaru masih perlu diselesaikan. [Skema awal](../backend/sql/001_init.sql) sudah menyediakan mahasiswa, kehadiran dan indeks unik harian WITA.
+
+Prioritas UAS-10A mengikuti [rencana deployment dan bukti laporan](../docs/RENCANA-DEPLOY.md). Publikasikan perubahan aman melalui branch yang ditinjau sebelum mengambil kode di VPS. Gunakan SHA rilis yang disepakati.
 
 ### Prioritas tanpa kamera lokal
 
-Keputusan pengguna 26 Desember 2026 WITA: tunda pengujian database registrasi dan transaksi PostgreSQL (UAS-15A, UAS-07B) sampai akses Docker tersedia. Dahulukan UAS-06A, termasuk UI riwayat contoh UAS-07C, dengan unit test sisi frontend menggunakan data sintetis dan API mode memori. Hak akses dan penyimpanan riil tetap terblokir.
+Pembaruan 26 Desember 2026 WITA: pengujian database registrasi dan transaksi PostgreSQL (UAS-15A, UAS-07B) sebelumnya ditunda, kini lulus berdasarkan 46 tes backend tanpa skip dari terminal pengguna. Lihat [bukti hasil](STATUS.md#uji-postgresql-dan-status-sinkronisasi). Dahulukan UAS-06A, termasuk UI riwayat contoh UAS-07C, dengan unit test sisi frontend menggunakan data sintetis dan API mode memori. Hak akses dan penyimpanan riil tetap terblokir.
 
 Komputer developer tidak memiliki kamera. Uji fisik oleh pengguna dijadwalkan setelah deployment privat yang diizinkan. Kamera berasal dari perangkat yang membuka situs HTTPS. Server tetap menjalankan aplikasi dan inferensi CPU.
 
-1. **UAS-15A/B dan UAS-01.** Pertahankan alur sintetis yang sudah lulus HTTP. Tuntaskan uji PostgreSQL terisolasi, cookie di browser, tampilan desktop dan ponsel serta health dan ready melalui Nginx. Pulihkan akses Git sebelum review.
-2. **UAS-07A/B dan UAS-06A.** API pemindaian, validasi gambar sintetis, penolakan, catatan contoh terpisah, UI pemindaian dan riwayat sudah tersedia. Berikutnya tinjau browser dan verifikasi database saat akses tersedia. Setelah PostgreSQL tersedia, periksa konflik serentak dan batas tanggal WITA. Gunakan stream buatan untuk pengujian izin, pembatalan dan penghentian track.
-3. **UAS-13A/B dan UAS-15C.** Periksa runtime Keras CPU dan minta bukti validasi metode peserta dari tim ML. Baru setelah prasyarat terpenuhi, integrasikan verifikasi dan pengelolaan profil dengan persetujuan. Jangan gunakan classifier Kaggle untuk identitas mahasiswa.
-4. **UAS-06 dan UAS-10A.** Usulan untuk menguji perangkat sebelum rilis penuh adalah deployment pratinjau privat dengan izin terpisah, HTTPS, kontrol akses, pemeriksaan target, backup dan rollback. Uji halaman utama dari perangkat berkamera, tanpa unggahan atau absensi. Simulasi registrasi lokal tidak tersedia di server. Uji registrasi nyata memerlukan implementasi UAS-15C dan persetujuan peserta. Rilis penuh tetap mengikuti syarat UAS-08 dan izin pengguna.
+1. **UAS-15A/B dan UAS-01.** Pertahankan alur sintetis yang sudah lulus HTTP. Uji PostgreSQL terisolasi lulus. Health dan ready melalui Nginx lulus; halaman utama dan login diperiksa pada desktop dan ponsel 390 px. Lanjutkan uji cookie/interaksi browser build terbaru serta verifikasi penyelarasan HEAD Git lokal.
+2. **UAS-07A/B dan UAS-06A.** API pemindaian, validasi gambar sintetis, penolakan, catatan contoh terpisah, UI pemindaian dan riwayat sudah tersedia. Konflik serentak dan batas tanggal WITA telah diuji melalui PostgreSQL terisolasi. Berikutnya tinjau browser dan uji HTTP integrasi tanpa menulis database aplikasi. Gunakan stream buatan untuk pengujian izin, pembatalan dan penghentian track.
+3. **UAS-13A/B dan UAS-15C.** Runtime dan reproduksi Keras CPU (UAS-13A) telah lulus dari terminal pengguna. Fokus berikutnya adalah bukti validasi metode peserta dari tim ML (UAS-13B). Baru setelah prasyarat terpenuhi, integrasikan verifikasi dan pengelolaan profil dengan persetujuan. Jangan gunakan classifier Kaggle untuk identitas mahasiswa.
+4. **UAS-06 dan UAS-10A.** Pengguna menyetujui deployment pratinjau privat pada VPS Ubuntu 4 vCPU/8 GB melalui domain uas.mrizqullah.my.id. Dahulukan setup server, HTTPS, kontrol akses, pemeriksaan target, backup dan rollback. Jangan gunakan 80 foto pengguna yang sebelumnya tersedia; simpan lokal dan tunda validasi peserta sampai ada data metode yang disepakati. Uji halaman utama dari perangkat berkamera, tanpa unggahan atau absensi. Simulasi registrasi lokal tidak tersedia di server. Uji registrasi nyata memerlukan implementasi UAS-15C dan persetujuan peserta. Rilis penuh tetap mengikuti syarat UAS-08 dan izin pengguna.
 
 Berikut usulan implementasi programmer. Tim ML tetap menangani training dan validasi model peserta. Semua tahap sampai uji aplikasi dengan simulasi dapat dikerjakan tanpa menunggu paket peserta.
 
@@ -65,7 +67,7 @@ Untuk VPS, gunakan Compose server di `127.0.0.1:8180`, volume dan rahasia terpis
 
 **Keputusan 26 Desember 2026 WITA.** Gunakan hasil training teman di `machine-learning/DL/`. Tim ML bertanggung jawab atas dataset, training, pemilihan model, evaluasi dan ekspor artefak siap pakai. Programmer bertanggung jawab atas frontend, backend, database, integrasi inferensi dan DevOps. Tidak ada training ulang atau eksperimen pembanding baru dalam lingkup programmer. PyTorch dan hasil eksperimen terdahulu tetap tersedia sebagai referensi akademik tim ML.
 
-**Model yang dipilih pengguna.** Pakai konfigurasi final dari teman di DL (`FINAL_ENS_SEED_TTA`, tiga anggota FT60 dengan TTA). Jangan mengganti bobot atau menjalankan training ulang. [Audit DL](STATUS.md#audit-paket-dl) membuktikan prediksi Kaggle dapat direproduksi. Pengenalan peserta belum tervalidasi. [Adapter inferensi lokal](../backend/app/dl_inference.py) sudah tersedia untuk mode uji tanpa pencatatan; verifikasi Keras asli menunggu runtime.
+**Model yang dipilih pengguna.** Pakai hanya konfigurasi final dari teman di DL (`FINAL_ENS_SEED_TTA`, tiga anggota FT60 dengan TTA: `IMP02_FT60.keras`, `IMP02_FT60_S124.keras`, `IMP02_FT60_S125.keras`). Jangan mengganti model, mengubah bobot, fine-tuning atau menjalankan training ulang dalam lingkup integrasi ini. [Audit DL](STATUS.md#audit-paket-dl) memverifikasi konsistensi artefak dan prediksi Kaggle tersimpan, bukan inferensi Keras baru. Pengenalan peserta belum tervalidasi. [Adapter inferensi lokal](../backend/app/dl_inference.py) sudah tersedia untuk mode uji tanpa pencatatan; verifikasi Keras asli menunggu runtime.
 
 ### Urutan kerja sampai demo
 
@@ -75,7 +77,7 @@ Untuk VPS, gunakan Compose server di `127.0.0.1:8180`, volume dan rahasia terpis
 | Paralel | Programmer | UAS-07A: siapkan API, prediksi simulasi, penolakan masukan, transaksi absensi dan tes WITA. Simulasi tidak mencatat kehadiran riil. |
 | Paralel | Programmer | UAS-06: lanjutkan UI kamera, pengiriman frame, status pemindaian dan riwayat aktual. UAS-01: pulihkan Docker untuk pengujian lokal. |
 | Paralel | Programmer + tim ML | UAS-13A: uji muat dan inferensi model Keras asli pada CPU, sesuai konfigurasi pembuat. Tim ML meninjau kualitas evaluasi dan selisih prediksi jika ada. |
-| Serah terima | Tim ML | UAS-04 dan UAS-13B: siapkan paket inferensi peserta dengan penolakan wajah asing dan aturan kestabilan tervalidasi. Tim ML menentukan apakah bobot yang ada cukup dipakai dengan metode pengenalan tambahan atau perlu penyesuaian. |
+| Serah terima | Tim ML | UAS-04 dan UAS-13B: siapkan paket inferensi peserta dengan penolakan wajah asing dan aturan kestabilan tervalidasi. Tim ML memvalidasi metode pengenalan tambahan dengan tiga bobot asli yang sudah dipilih. Jika tidak memenuhi kriteria, laporkan kendala dan minta keputusan pengguna sebelum mengubah lingkup. |
 | Integrasi | Programmer | UAS-07: gunakan paket peserta yang lulus penerimaan. Uji tanpa pencatatan dahulu, kemudian uji penolakan dan transaksi di PostgreSQL terisolasi. |
 | Evaluasi dan DevOps | Tim ML + programmer | UAS-08: tim ML menyediakan bukti uji model, programmer menyediakan bukti uji aplikasi. UAS-10: siapkan rilis CPU lokal dan, jika disetujui, VPS dengan HTTPS, backup dan rollback. |
 
@@ -90,11 +92,11 @@ Untuk VPS, gunakan Compose server di `127.0.0.1:8180`, volume dan rahasia terpis
 3. Periksa validasi masing-masing model tunggal tanpa TTA, lalu ensemble ketiga anggota FT60 dengan seed 123, 124 dan 125. Pada ensemble, untuk setiap model, rata-ratakan probabilitas foto asli dan cermin horizontal, lalu rata-ratakan ketiga hasil dengan bobot sama. `faces_mobilenetv2_best.keras` hanya salinan seed 123.
 4. Tim ML memeriksa pasangan dHash yang ditandai tanpa mengubah split asli. Gunakan `test_sudah_dievaluasi.json` untuk mengenali konfigurasi terkunci. Untuk reproduksi saja, cocokkan 387 prediksi, confidence dan confusion matrix dengan artefak FINAL. Selidiki ketidakcocokan melalui validasi. Jangan memilih model atau ambang dari data uji.
 
-**Progres UAS-13A.** Audit struktural tiga arsip, manifest dan referensi lulus. Adapter mengharuskan versi runtime asli dan membandingkan validasi sebelum uji terkunci. Instalasi TensorFlow dari indeks yang dapat diakses masih terblokir. Minta bantuan tim ML menyiapkan lingkungan CPU reproduktif. Lihat [checklist serah terima](SERAH-TERIMA.md). Database tetap ditunda sesuai prioritas pengguna.
+**Progres UAS-13A.** Selesai berdasarkan [hasil uji pengguna](STATUS.md#reproduksi-keras-asli-lulus). Instalasi TensorFlow 2.22.0/Keras 3.15.1 dan uji CPU tiga bobot asli berhasil. Validasi ensemble accuracy 0,9383 dan macro F1 0,9362; uji terkunci 347/387 benar dan 387/387 prediksi cocok dengan referensi. Selisih confidence maksimum 0,00000277. Uji ini belum membuktikan pengenalan peserta atau penolakan wajah asing. Database sebelumnya sudah lulus.
 
 ### 3. Adaptasi model untuk peserta
 
-**Serah terima UAS-13B dari tim ML.** Programmer menggunakan bobot yang sudah dilatih tanpa training ulang. Model DL saat ini memiliki 31 label Kaggle dan ambang 0,0 yang menerima semua foto. Tim ML perlu menyediakan metode pengenalan peserta dengan penolakan wajah asing. Jika bobot tetap dipakai sebagai ekstraktor fitur, tim ML menyediakan referensi peserta dan ambang tervalidasi. Jika diperlukan fine-tuning classifier, pengerjaannya di tim ML.
+**Serah terima UAS-13B dari tim ML.** Programmer menggunakan bobot yang sudah dilatih tanpa training ulang. Model DL saat ini memiliki 31 label Kaggle dan ambang 0,0 yang menerima semua foto. Tim ML perlu menyediakan metode pengenalan peserta dengan penolakan wajah asing. Usulan metode tanpa training adalah menggunakan bobot FINAL asli sebagai ekstraktor fitur; tim ML memvalidasi layer, agregasi ensemble, referensi peserta dan ambang penolakan. Untuk membantu validasi tim ML, [adapter eksperimen](../backend/app/dl_features.py) membaca keluaran Dense 512 sebelum dropout/classifier, menjaga tiga anggota dan dua view asli/cermin terpisah. Ini kandidat teknis; normalisasi, agregasi, deteksi/crop dan ambang belum divalidasi. Folder peserta lokal baru berisi 80 file pada satu folder; konfirmasi persetujuan dan lengkapi identitas peserta lain serta relawan asing validasi/uji yang berbeda sesuai protokol. Jangan memetakan label Kaggle ke peserta. Bila metode tersebut tidak memenuhi kriteria, hentikan aktivasi nyata dan minta keputusan pengguna; model pengganti dan fine-tuning tidak diizinkan dalam lingkup saat ini.
 
 Paket serah terima minimal yang diminta
 
@@ -105,7 +107,7 @@ Paket serah terima minimal yang diminta
 
 Programmer memeriksa kompatibilitas perangkat, pemetaan kode ke database, respons API dan kondisi gagal. Jangan memetakan kelas Kaggle ke mahasiswa yang tidak berkaitan.
 
-Gunakan [checklist pekerjaan tim ML](SERAH-TERIMA.md#prioritas-1--untuk-tim-ml) untuk pembagian tugas dan bukti penerimaan UAS-13B. Tim ML dapat mulai menyiapkan metode peserta sambil programmer memulihkan runtime Keras asli dan memverifikasi database.
+Gunakan [checklist pekerjaan tim ML](SERAH-TERIMA.md#prioritas-1--untuk-tim-ml) untuk pembagian tugas dan bukti penerimaan UAS-13B. Tim ML dapat mulai memvalidasi metode peserta dengan bobot asli yang telah lolos reproduksi CPU. Programmer tetap melanjutkan review integrasi UI sintetis; database tidak perlu diuji ulang tanpa perubahan terkait.
 
 ### 4. Integrasi aplikasi
 
@@ -156,6 +158,10 @@ Tambahkan baris saat kesepakatan berubah. Revisi juga bagian rencana aktif di at
 
 | Tanggal WITA | Keputusan | Alasan | Tugas terkait |
 |---|---|---|---|
+| 26 Desember 2026 | Dahulukan push dan review sebelum clone di VPS. Siapkan bukti setiap tahap. | Pengguna membutuhkan laporan deployment Ubuntu melalui GitHub dan Cloudflare. | UAS-10, UAS-10A, UAS-11 |
+| 26 Desember 2026 | Prioritaskan setup VPS Ubuntu 4 vCPU/8 GB untuk pratinjau privat; jangan gunakan foto pengguna sebelumnya. | Pengguna membeli VPS dan menyetujui deploy awal tanpa inferensi atau absensi nyata. | UAS-04, UAS-13B, UAS-06, UAS-10A |
+| 26 Desember 2026 | Tegaskan hanya model FINAL asli hasil training teman yang boleh digunakan untuk integrasi. | Pengguna menolak model lain; metode pengenalan peserta harus tervalidasi tanpa mengganti atau melatih ulang bobot. | UAS-13A, UAS-13B, UAS-15C, UAS-07 |
+| 26 Desember 2026 | Lanjutkan pengujian integrasi aplikasi tanpa mengulang tes database yang sudah lulus. | Browser membuktikan health/ready, HTTP sintetis menguji build produksi; gerbang UI lokal diperketat tanpa aktivasi model riil. | UAS-01, UAS-15B, UAS-06A, UAS-07C |
 | 26 Desember 2026 | Lanjutkan verifikasi model tanpa kamera/database dan susun checklist serah terima tim. | Audit struktural lulus, instalasi runtime asli terblokir; paket peserta dapat disiapkan paralel oleh tim ML. | UAS-13A, UAS-13B, UAS-15C, UAS-07, UAS-08 |
 | 26 Desember 2026 | Tunda verifikasi database dan dahulukan UI pemindaian/riwayat sintetis dengan unit test. | Pengguna memilih melanjutkan pekerjaan yang tidak membutuhkan Docker atau kamera fisik. | UAS-06A, UAS-07C, UAS-15A, UAS-07B |
 | 26 Desember 2026 | Implementasikan API absensi sintetis dan riwayat, pisahkan catatan contoh dari attendance. | Uji penolakan dan transaksi dapat dilakukan tanpa data biometrik atau kamera. PostgreSQL terisolasi masih perlu diverifikasi. | UAS-07A, UAS-07B, UAS-07C, UAS-06A, UAS-15A |

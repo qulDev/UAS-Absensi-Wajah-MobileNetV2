@@ -15,7 +15,7 @@ def main():
     if os.getenv("APP_ENV") == "server":
         sys.exit("Simulasi hanya tersedia di laptop.")
     api_env = dict(os.environ, REGISTRATION_DEMO="memory", DEMO_ADMIN_PASSWORD=password)
-    ui_env = dict(os.environ, API_ORIGIN="http://127.0.0.1:8017")
+    ui_env = dict(os.environ, API_ORIGIN="http://127.0.0.1:8017", REGISTRATION_DEMO="1")
     ui_env.pop("DEMO_ADMIN_PASSWORD", None)
     processes = []
     try:

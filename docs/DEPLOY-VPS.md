@@ -1,5 +1,7 @@
 # Deploy demo privat di uas.mrizqullah.my.id
 
+Untuk rilis lewat GitHub, ikuti [rencana dan lembar bukti](RENCANA-DEPLOY.md). Gunakan langkah 3B setelah review dan verifikasi SHA.
+
 Target panduan ini VPS Ubuntu 24.04 LTS baru dengan Bash, akses sudo dan Cloudflare Proxied. Setelah berhasil, anggota tim bisa login, membuka pratinjau kamera dan memeriksa koneksi database. Pengenalan wajah, hak akses per mahasiswa dan pencatatan absensi masih menunggu integrasi. Jangan gunakan data peserta di demo ini.
 
 Browser → Cloudflare → Nginx Ubuntu (HTTPS dan login) → Nginx Compose (127.0.0.1:8180) → Next.js atau FastAPI → PostgreSQL internal.
@@ -60,13 +62,14 @@ sudo docker compose version
 
 ## 3. Ambil kode dengan salah satu cara
 
-**A. Tanpa remote Git**, gunakan cara ini untuk kondisi proyek sekarang. Dari root proyek di terminal PowerShell kedua, isi `$Vps` lagi. Periksa perubahan dan daftar berkas. Perintah ini mengambil isi kerja saat ini, termasuk perubahan frontend yang belum di-commit. Periksa bahwa hanya kode aplikasi, SQL skema, manifest dan konfigurasi yang ikut. Jangan mengirim seluruh direktori.
+**A. Arsip kode lokal**, gunakan cara ini bila perubahan yang ingin dirilis belum tersedia pada commit yang ditinjau. Dari root proyek di terminal PowerShell kedua, isi `$Vps` lagi. Periksa perubahan dan daftar berkas. Perintah ini mengambil isi kerja saat ini, termasuk perubahan frontend yang belum di-commit. Periksa bahwa hanya kode aplikasi, SQL skema, manifest dan konfigurasi yang ikut. Jangan mengirim seluruh direktori.
 
 ```powershell
 $Vps = 'ubuntu@203.0.113.10'
 git status -sb
 git log -1 --oneline
-$files = git ls-files -- backend/app backend/sql backend/Dockerfile backend/.dockerignore backend/requirements.txt frontend/src frontend/Dockerfile frontend/.dockerignore frontend/bun.lock frontend/package.json frontend/next.config.mjs frontend/postcss.config.mjs frontend/tsconfig.json compose.server.yaml infrastructure/nginx/server.conf
+$files = git ls-files --cached --others --exclude-standard -- backend/app backend/sql backend/Dockerfile backend/.dockerignore backend/requirements.txt frontend/src frontend/Dockerfile frontend/.dockerignore frontend/bun.lock frontend/package.json frontend/next.config.mjs frontend/postcss.config.mjs frontend/tsconfig.json compose.server.yaml infrastructure/nginx/server.conf
+$files = $files | Where-Object { $_ -notin @("backend/app/dl_inference.py", "backend/app/dl_features.py") }
 $files += 'infrastructure/nginx/uas.mrizqullah.my.id.conf'
 $files = $files | Sort-Object -Unique
 $files

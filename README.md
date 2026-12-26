@@ -18,7 +18,7 @@ Setelah dependensi API dan frontend terpasang, jalankan dari root di PowerShell.
 .\.venv\Scripts\python.exe .\demo-registration.py
 ```
 
-Buat sandi sementara minimal 12 karakter saat diminta. Buka http://localhost:3017/login setelah Next.js siap. API memakai port 8017. Hentikan dengan Ctrl+C. Semua sesi dan data contoh hilang saat API berhenti. Mode ini tidak memerlukan PostgreSQL sehingga pemeriksaan kesiapan database pada halaman utama bisa gagal.
+Buat sandi sementara minimal 12 karakter saat diminta. Buka http://localhost:3017 setelah Next.js siap, lalu pilih **Buka simulasi absensi** (atau langsung /login). API memakai port 8017. Hentikan dengan Ctrl+C. Semua sesi dan data contoh hilang saat API berhenti. Mode ini tidak memerlukan PostgreSQL sehingga pemeriksaan kesiapan database pada halaman utama bisa gagal.
 
 ### Dengan PostgreSQL lokal
 
@@ -31,7 +31,7 @@ Get-Content -Raw backend/sql/003_attendance_demo.sql | docker compose --env-file
 docker compose --env-file .env -f compose.yaml up --build -d
 ```
 
-Volume baru menjalankan seluruh SQL otomatis. Buka http://localhost:8080/login. Gunakan localhost untuk cookie Secure.
+Volume baru menjalankan seluruh SQL otomatis. Buka http://localhost:8080 lalu pilih **Buka simulasi absensi**. Gunakan localhost untuk cookie Secure.
 
 ### Uji alur
 
@@ -58,6 +58,16 @@ bun run typecheck
 bun run build
 ```
 
+### Uji HTTP integrasi tanpa database
+
+Dari root, setelah dependensi backend tes dan frontend terpasang, jalankan:
+
+```powershell
+.\.venv\Scripts\python.exe -B test-demo-local.py
+```
+
+Skrip membangun Next.js dengan rewrite ke API memori sementara di port loopback acak. Skrip menguji render halaman, login, undangan, persetujuan, sampel sintetis, verifikasi, persetujuan admin, penolakan pemindaian, Hadir, Sudah Absen, riwayat dan penghentian sesi. Mode server juga diuji agar router simulasi serta akses UI tidak tersedia. Tidak digunakan kamera, PostgreSQL aplikasi, data pribadi, atau kredensial asli. Tes HTTP bukan pengganti uji browser fisik dan Nginx. Jalankan kembali `bun run build` dari `frontend/` sebelum memakai `bun run start` biasa, karena build tes memakai alamat API sementara.
+
 ### API absensi sintetis (UAS-07A)
 
 Setelah mahasiswa contoh disetujui, API dapat diuji tanpa kamera melalui [kontrak simulasi](context/PLAN.md#kontrak-api-simulasi-yang-tersedia) dan dokumentasi FastAPI `/api/docs`. UI pemindaian dan riwayat contoh tersedia. Gunakan cookie admin dan header `X-Demo-Action: 1`.
@@ -80,7 +90,7 @@ Gunakan satu file Compose sesuai target. Jangan menggabungkan kedua file dengan 
 
 ## Laptop Windows
 
-Siapkan Python 3.12, Node.js 24, Bun, Docker Desktop dengan Linux containers dan driver NVIDIA. Jalankan dari root di PowerShell dengan koneksi internet. Skrip membuat .venv dan .env bila belum ada, memasang dependensi, menjalankan tes, lalu memeriksa CUDA. Opsi -SkipTraining melewati instalasi ML dan uji GPU.
+Siapkan Python 3.12, Node.js 24, Bun dan Docker Desktop dengan Linux containers. Jalankan dari root di PowerShell dengan koneksi internet. Skrip membuat .venv dan .env bila belum ada, memasang dependensi aplikasi dan menjalankan tes. Hanya opsi `-IncludeTraining` yang memasang perangkat eksperimen PyTorch dan memeriksa GPU NVIDIA. Opsi lama `-SkipTraining` tetap diterima. Untuk inferensi DL R1 gunakan [verifikasi Keras](#verifikasi-model-dl-keras).
 
 ```powershell
 .\setup-local.ps1
@@ -90,7 +100,7 @@ Invoke-RestMethod http://127.0.0.1:8080/api/health
 Invoke-RestMethod http://127.0.0.1:8080/api/ready
 ```
 
-Buka http://127.0.0.1:8080 dan tekan **Periksa koneksi**. Dokumentasi API lokal tersedia di /api/docs. Matikan dengan `docker compose --env-file .env -f compose.yaml down`. Untuk mengedit UI sambil memakai API Compose, gunakan `cd frontend`, lalu `bun run dev`. Buka http://localhost:3000. Untuk menjalankan API sendiri, atur API_ORIGIN=http://127.0.0.1:8000 sebelum memulai Next.js dan isi PGHOST, PGDATABASE, PGUSER, PGPASSWORD untuk PostgreSQL pengembangan.
+Buka http://127.0.0.1:8080 dan tekan **Periksa koneksi**. Dokumentasi API lokal tersedia di /api/docs. Matikan dengan `docker compose --env-file .env -f compose.yaml down`. Untuk mengedit UI sambil memakai API Compose, gunakan `cd frontend`, lalu `bun run dev`. Apabila ingin memakai halaman simulasi lokal, set `$env:REGISTRATION_DEMO="1"` sebelum menjalankan Next.js. Buka http://localhost:3000. Untuk menjalankan API sendiri, atur API_ORIGIN=http://127.0.0.1:8000 sebelum memulai Next.js dan isi PGHOST, PGDATABASE, PGUSER, PGPASSWORD untuk PostgreSQL pengembangan.
 
 ## Server Linux
 
@@ -137,15 +147,13 @@ Jika NumPy dan Pillow telah tersedia di `.venv`, periksa kelengkapan arsip, mani
 .\.venv\Scripts\python.exe -B -m backend.app.dl_inference --audit-only
 ```
 
-Untuk reproduksi inferensi asli:
+Untuk reproduksi inferensi asli, jalankan perintah berikut dari root. Skrip membuat atau memakai kembali `.venv/keras-dl`, memasang dependensi, menjalankan `pip check` dan memulai evaluasi CPU hanya jika instalasi berhasil. Mode ini tidak menjalankan setup aplikasi, PyTorch, kamera atau database. Adapter memeriksa nama, urutan dan SHA-256 ketiga arsip terhadap salinan FINAL lokal yang disepakati. Bila berbeda, periksa paket bersama pembuatnya sebelum melanjutkan.
 
 ```powershell
-.\.venv\Scripts\python.exe -m venv .venv/keras-dl
-.\.venv\keras-dl\Scripts\python.exe -m pip install -r backend/requirements-keras.txt
-.\.venv\keras-dl\Scripts\python.exe -B -m backend.app.dl_inference
+.\setup-local.ps1 -VerifyKeras
 ```
 
-Versi TensorFlow 2.22.0 dan Keras 3.15.1 mengikuti metadata notebook. Instalasi membutuhkan distribusi yang cocok dengan Python dan platform. Verifikasi berjalan di CPU, membandingkan validasi setiap anggota tanpa TTA dan ensemble dengan TTA sebelum mengulang prediksi uji terkunci. Hasil hanya dilaporkan secara agregat. Skrip tidak memuat optimizer, melakukan training, mengubah checkpoint atau menulis database. Audit struktural telah lulus; runtime Keras asli belum terverifikasi pada laptop ini karena pip tidak menemukan distribusi TensorFlow melalui indeks yang diuji. Minta lingkungan CPU reproduktif melalui [serah terima tim ML](context/SERAH-TERIMA.md).
+Versi TensorFlow 2.22.0 dan Keras 3.15.1 mengikuti keluaran notebook dan metadata arsip. Instalasi membutuhkan distribusi yang cocok dengan Python dan platform. Verifikasi berjalan di CPU, membandingkan validasi setiap anggota tanpa TTA dan ensemble dengan TTA sebelum mengulang prediksi uji terkunci. Hasil hanya dilaporkan secara agregat. Skrip tidak memuat optimizer, melakukan training, mengubah checkpoint atau menulis database. Audit struktural dan reproduksi CPU asli telah lulus melalui terminal pengguna. Hasil uji 347/387 benar, macro F1 0,8902, prediksi 387/387 cocok dengan referensi dan selisih confidence maksimum 0,00000277. Lihat [bukti uji](context/STATUS.md#reproduksi-keras-asli-lulus). Ini hanya evaluasi Kaggle; metode pengenalan peserta masih menunggu [serah terima tim ML](context/SERAH-TERIMA.md).
 
 ### Referensi eksperimen lokal
 

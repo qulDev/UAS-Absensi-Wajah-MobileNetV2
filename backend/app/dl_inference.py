@@ -1,6 +1,7 @@
 """Reproduksi lokal model DL R1 pada foto Faces, tanpa akses database."""
 import argparse
 import csv
+import hashlib
 import json
 import os
 import zipfile
@@ -15,6 +16,23 @@ ROOT = Path(__file__).resolve().parents[2]
 FINAL = ROOT / "machine-learning/DL/hasil_absensi/perbaikan_r1/batches/FINAL_20261225_124828"
 TF_VERSION = "2.22.0"
 KERAS_VERSION = "3.15.1"
+
+
+# Sidik jari arsip asli dari paket FINAL lokal, sesuai urutan konfigurasi.
+FINAL_SHA256 = {
+    "IMP02_FT60.keras": "ad779f503def4d2a64efcded1469f738f4572be462816b1979f5d1d8b89897d0",
+    "IMP02_FT60_S124.keras": "1e85b7f861bf174b59c358f27d27d6d2018cee43a6779c98619b38710782c380",
+    "IMP02_FT60_S125.keras": "9468ddbe688e981fade18fca711c6e215e5c7c925c73faf551161bf18ede3375",
+}
+
+
+def verify_final_members(paths):
+    if [path.name for path in paths] != list(FINAL_SHA256):
+        raise ValueError("Anggota atau urutan model berbeda dari DL R1 FINAL.")
+    for path in paths:
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != FINAL_SHA256[path.name]:
+                raise ValueError("Isi arsip berbeda dari bobot asli DL R1 FINAL.")
 
 
 def load_config(run):
@@ -189,6 +207,7 @@ def main():
     if args.batch_size < 1:
         parser.error("Batch size minimal satu.")
     labels, paths = load_config(args.run)
+    verify_final_members(paths)
     for path in paths:
         check_archive(path, len(labels))
     counts, val, test, reference = audit_reference(args.run, args.faces, labels, paths)
