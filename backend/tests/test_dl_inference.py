@@ -11,7 +11,7 @@ if HAS_IMAGE_DEPS:
     from PIL import Image
     from backend.app.dl_inference import (
         audit_reference, check_archive, confusion, load_config, macro_f1,
-        predict_proba, preprocess, single_proba,
+        predict_proba, preprocess, single_proba, verify_final_members, FINAL_SHA256,
     )
 
 
@@ -109,6 +109,15 @@ class DLInferenceTests(unittest.TestCase):
             manifest.write_text("file,kelas,group,split\na.png,a,g2,val\nb.png,a,g2,test\nc.png,b,g3,test\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 audit_reference(run, faces, ["a", "b"], members)
+
+    def test_reject_other_model_and_replaced_weights(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = [Path(directory) / name for name in FINAL_SHA256]
+            with self.assertRaisesRegex(ValueError, "Anggota"):
+                verify_final_members([Path(directory) / "other.keras", *paths[1:]])
+            paths[0].write_bytes(b"synthetic")
+            with self.assertRaisesRegex(ValueError, "Isi arsip"):
+                verify_final_members(paths)
 
     def test_config_uses_three_local_members(self):
         with tempfile.TemporaryDirectory() as directory:
