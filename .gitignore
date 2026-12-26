@@ -40,6 +40,7 @@ data/
 *.pt
 *.pth
 *.onnx
+*.keras
 *.npz
 *.db
 *.tsbuildinfo
@@ -48,5 +49,9 @@ machine-learning/datasets/*
 machine-learning/models/*
 !machine-learning/models/.gitkeep
 machine-learning/results/
+/machine-learning/HASIL_TRANING/
+/machine-learning/hasil_absensi/
+/machine-learning/DL/
+/machine-learning/fad_Praktikum_Absensi_MobileNetV2_Clean_(1).ipynb
 .ipynb_checkpoints/
 .idea/

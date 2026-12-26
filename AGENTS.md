@@ -12,10 +12,15 @@ Bangun sistem absensi wajah melalui kamera laptop dengan transfer learning Mobil
 
 - `frontend/` memakai Next.js App Router, TypeScript strict, Tailwind CSS dan Bun. Gunakan Motion untuk animasi yang membantu pengguna, hormati reduced motion. Tambahkan komponen shadcn/ui sesuai kebutuhan. Gunakan URL relatif `/api/`. Sediakan status memuat, kosong, gagal, izin kamera ditolak, dan coba lagi. Hentikan semua track kamera saat halaman ditutup atau pemindaian dihentikan.
 - `backend/` memakai FastAPI dan psycopg 3. Validasi input, ukuran dan format gambar. Backend menentukan identitas, waktu dan hak akses. Jangan mempercayai NIM, skor atau status kehadiran yang dikirim browser. Pertahankan `/api/health` untuk proses dan `/api/ready` untuk kesiapan database. Jangan mengembalikan detail exception ke klien.
-- `machine-learning/` menangani EDA, training, evaluasi dan ekspor. Gunakan Python 3.12 di .venv proyek, PyTorch dan torchvision. Training dilakukan secara lokal di RTX 4050. Pisahkan dependensi training dari image API. Uji inferensi CPU sebelum menargetkan VPS tanpa GPU.
+- `machine-learning/` menangani EDA, training, evaluasi dan ekspor oleh tim ML. Python 3.12, PyTorch, torchvision dan RTX 4050 tetap menjadi referensi eksperimen lokal. Programmer bertanggung jawab atas FE, BE, database, integrasi inferensi dan DevOps. Jangan mengulang training atau mengubah bobot dalam lingkup integrasi. Pisahkan dependensi training dari image API.
+- Untuk [rencana Keras](context/PLAN.md#penyesuaian-hasil-training-keras), verifikasi DL R1 dengan bobot asli di lingkungan terpisah sesuai preprocessing pembuat. Pisahkan FT06 lama dari R1. Simpan paket `machine-learning/DL/` di luar Git dan image Docker. Tim ML menentukan kandidat yang diserahkan dan mengelola pembanding A/B bila diperlukan. Programmer memverifikasi dan mengintegrasikan paket yang diterima. Jangan gunakan classifier Kaggle untuk absensi. Model peserta harus lulus kalibrasi penolakan pada validasi dan uji inferensi CPU sebelum integrasi.
 - `compose.yaml` dan `infrastructure/nginx/` menyediakan akses lokal melalui http://localhost:8080. Database hanya pada jaringan internal Compose. Sebelum membuka ke publik, siapkan HTTPS, autentikasi, otorisasi, batas unggahan, dan pembatasan permintaan.
 
 ## Database dan absensi
+
+- Ikuti [rancangan registrasi](context/REGISTRASI.md). Pisahkan pendaftaran dan pencatatan kehadiran. Gunakan undangan terikat mahasiswa, persetujuan eksplisit, pengambilan manual, verifikasi dan persetujuan admin sebelum aktivasi. Jangan mengambil biometrik nyata dalam simulasi. Lindungi token, referensi dan data persetujuan dari log, Git dan image.
+
+- UAS-15A/B hanya menerima simulasi sintetis melalui REGISTRATION_DEMO lokal. Gunakan satu proses API. Mode memory sementara untuk uji tanpa Docker. Mode postgres memakai migrasi 002 dan 003. UAS-07A menerima hanya bingkai sintetis buatan server dan menyimpan hasil contoh di demo_attendance atau memori. Jangan aktifkan router simulasi di server atau gunakan data demo untuk inferensi. Tabel attendance hanya diuji dengan data sintetis pada PostgreSQL terisolasi sampai UAS-07 siap.
 
 - PostgreSQL dengan SQL langsung. Jangan gunakan ORM, query builder atau migrasi berbasis ORM. Gunakan placeholder %s dan parameter terpisah untuk nilai. Gunakan daftar izin untuk nama kolom dinamis.
 - Simpan perubahan skema sebagai SQL bernomor berurutan di `backend/sql/`. Pertahankan migrasi yang sudah diterapkan. Dokumentasikan cara menerapkan SQL pada volume lama. Jangan menghapus volume untuk memperbarui skema.
@@ -29,7 +34,7 @@ Bangun sistem absensi wajah melalui kamera laptop dengan transfer learning Mobil
 - Dataset publik Kaggle sudah diekstrak di `datasets/` pada root proyek. Isinya `datasets/Faces/`, `datasets/Original Images/`, dan `datasets/Dataset.xls`. Gunakan path relatif dari root proyek. Biarkan data mentah di lokasi itu dan cek struktur label sebelum training. Simpan data wajah peserta secara terpisah di `machine-learning/datasets/`. Kedua lokasi data dikecualikan dari Git.
 
 1. Audit data Kaggle dan data pribadi secara terpisah. Catat label, distribusi, file rusak dan duplikat. Gunakan ID internal untuk jalur data. Pisahkan sesi foto pribadi sebelum augmentasi. Terapkan augmentasi hanya ke data latih.
-2. Bandingkan ImageNet ke data pribadi dengan ImageNet ke Kaggle lalu ke data pribadi menggunakan split pribadi yang sama. Ganti classifier sesuai label terdaftar. Catat seed, versi paket, konfigurasi, urutan label dan checkpoint. Samakan deteksi, crop, RGB, resize dan normalisasi antara training dan inferensi.
+2. Untuk eksperimen akademik tim ML, bandingkan ImageNet ke data pribadi dengan ImageNet ke Kaggle lalu ke data pribadi menggunakan split pribadi yang sama. Ganti classifier sesuai label terdaftar. Catat seed, versi paket, konfigurasi, urutan label dan checkpoint. Samakan deteksi, crop, RGB, resize dan normalisasi antara training dan inferensi.
 3. Pilih model dan ambang penolakan pada validasi. Pisahkan identitas asing untuk validasi dan uji. Jangan menggunakan skor softmax tertinggi saja sebagai bukti identitas. Laporkan hasil uji akhir, termasuk ukuran sampel, accuracy, macro F1, confusion matrix, FAR, FRR dan latensi perangkat. Jangan menyatakan tahan pemalsuan tanpa evaluasi.
 4. Gunakan foto peserta yang menyetujui pengambilan data. Jangan simpan frame absensi secara default. Jangan masukkan foto, embedding, NIM, bobot pribadi, dump database, kredensial atau keluaran notebook berisi data pribadi ke Git, log atau image Docker.
 
@@ -80,3 +85,14 @@ Folder [context/](context/README.md) menjadi acuan bersama bagi anggota dan agen
 - ML menjalankan `python machine-learning/check_gpu.py` sebelum training. Uji ini hanya memeriksa inferensi CUDA dengan bobot acak.
 - Infrastruktur menjalankan `docker compose config -q` dan bila engine tersedia uji kedua endpoint lewat Nginx. Jangan tampilkan konfigurasi yang memuat kata sandi.
 - Perbarui README dan manifest bila cara menjalankan atau dependensi berubah. Laporkan pemeriksaan yang lulus, yang gagal, dan yang belum bisa dilakukan beserta penyebabnya.
+
+<!-- CODEGRAPH_START -->
+## CodeGraph
+
+In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
+
+- **MCP tool** (when available): `codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
+- **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
+
+If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+<!-- CODEGRAPH_END -->

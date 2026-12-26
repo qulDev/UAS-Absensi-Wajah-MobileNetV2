@@ -22,7 +22,7 @@ if (!(Test-Path .env)) {
     & $python -c "import secrets; open('.env','x').write('POSTGRES_PASSWORD='+secrets.token_hex(32)+'\n')"
     if ($LASTEXITCODE -ne 0) { throw 'Gagal membuat .env' }
 }
-Step 'Backend' { & $python -m pip install -r backend/requirements.txt }
+Step 'Backend' { & $python -m pip install -r backend/requirements.txt -r backend/requirements-test.txt }
 Step 'Tes API' { & $python -m unittest discover -s backend/tests }
 Push-Location frontend
 try {

@@ -9,6 +9,12 @@ Aturan ini berlaku untuk repositori privat maupun publik. Periksa juga isi issue
 | Tautan sumber dataset, skrip EDA, jumlah agregat dan grafik anonim | Dataset mentah atau olahan, foto, video, potongan wajah, embedding, model dan checkpoint pribadi |
 | Notebook yang sudah dibersihkan, dokumentasi dan hasil uji anonim | Output notebook sensitif, log mentah, screenshot berisi wajah atau data pribadi, proposal asli berisi NIM |
 
+[Aturan Git](../.gitignore) mengecualikan `machine-learning/DL/`, `machine-learning/HASIL_TRANING/` dan `machine-learning/hasil_absensi/`. Simpan seluruh paket, termasuk salinan dataset, arsip ZIP, notebook dengan keluaran, bobot, manifest, prediksi per foto dan grafik wajah di luar Git dan konteks build Docker. Bagikan hanya ringkasan agregat yang telah diperiksa, seperti [audit DL](STATUS.md#audit-paket-dl).
+
+Notebook Colab lokal `fad_Praktikum_Absensi_MobileNetV2_Clean_(1).ipynb` masih memuat gambar wajah di output. File asli dikecualikan dari Git. Bila diperlukan untuk berbagi, buat salinan terpisah, hapus output dan tinjau ulang sumber, metadata serta lampiran.
+
+Untuk simulasi absensi, bagikan hanya kode, skema dan hasil uji agregat. Jangan unggah riwayat individu atau dump demo_attendance. Untuk [registrasi](REGISTRASI.md), jangan unggah tautan undangan, token, sesi, data persetujuan atau keputusan individual, referensi wajah maupun kunci enkripsi. Gunakan identitas sintetis dalam prototipe dan tes.
+
 ## Sebelum commit dan publikasi
 
 Simpan seluruh isi `/etc/nginx/uas/` di VPS. Jangan unggah kunci Origin CA, file htpasswd atau arsip deploy. Hanya [template Nginx host](../infrastructure/nginx/uas.mrizqullah.my.id.conf) tanpa nilai rahasia yang dibagikan untuk konfigurasi domain.
