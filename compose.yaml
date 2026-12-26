@@ -17,6 +17,8 @@ services:
     build: ./backend
     environment:
       PGHOST: db
+      REGISTRATION_DEMO: postgres
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
       PGUSER: attendance
       PGDATABASE: attendance
       PGPASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
@@ -25,6 +27,8 @@ services:
         condition: service_healthy
   frontend:
     build: ./frontend
+    environment:
+      REGISTRATION_DEMO: "1"
   nginx:
     image: nginx:alpine
     ports:
