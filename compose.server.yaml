@@ -35,6 +35,8 @@ services:
   frontend:
     build: ./frontend
     restart: unless-stopped
+    environment:
+      APP_ENV: server
   nginx:
     image: nginx:alpine
     restart: unless-stopped
