@@ -1,8 +1,8 @@
-# Deploy demo privat di uas.mrizqullah.my.id
+# Deploy pratinjau UAS di uas.mrizqullah.my.id
 
 Untuk rilis lewat GitHub, ikuti [rencana dan lembar bukti](RENCANA-DEPLOY.md). Gunakan langkah 3B setelah review dan verifikasi SHA.
 
-Target panduan ini VPS Ubuntu 24.04 LTS baru dengan Bash, akses sudo dan Cloudflare Proxied. Setelah berhasil, anggota tim bisa login, membuka pratinjau kamera dan memeriksa koneksi database. Pengenalan wajah, hak akses per mahasiswa dan pencatatan absensi masih menunggu integrasi. Jangan gunakan data peserta di demo ini.
+Target panduan ini VPS Ubuntu 24.04 LTS baru dengan Bash, akses sudo dan Cloudflare Proxied. Setelah berhasil, anggota tim bisa membuka pratinjau kamera tanpa Basic Auth dan memeriksa koneksi database. Pengenalan wajah, hak akses per mahasiswa dan pencatatan absensi masih menunggu integrasi. Jangan gunakan data peserta di demo ini.
 
 Browser → Cloudflare → Nginx Ubuntu (HTTPS dan login) → Nginx Compose (127.0.0.1:8180) → Next.js atau FastAPI → PostgreSQL internal.
 
@@ -68,8 +68,7 @@ sudo docker compose version
 $Vps = 'ubuntu@203.0.113.10'
 git status -sb
 git log -1 --oneline
-$files = git ls-files --cached --others --exclude-standard -- backend/app backend/sql backend/Dockerfile backend/.dockerignore backend/requirements.txt frontend/src frontend/Dockerfile frontend/.dockerignore frontend/bun.lock frontend/package.json frontend/next.config.mjs frontend/postcss.config.mjs frontend/tsconfig.json compose.server.yaml infrastructure/nginx/server.conf
-$files = $files | Where-Object { $_ -notin @("backend/app/dl_inference.py", "backend/app/dl_features.py") }
+$files = git ls-files --cached --others --exclude-standard -- backend/app backend/sql backend/Dockerfile backend/.dockerignore backend/requirements.txt backend/requirements-inference.txt frontend/src frontend/Dockerfile frontend/.dockerignore frontend/bun.lock frontend/package.json frontend/next.config.mjs frontend/postcss.config.mjs frontend/tsconfig.json compose.server.yaml infrastructure/nginx/server.conf
 $files += 'infrastructure/nginx/uas.mrizqullah.my.id.conf'
 $files = $files | Sort-Object -Unique
 $files
@@ -152,16 +151,9 @@ sudo openssl x509 -in /etc/nginx/uas/origin.pem -noout -dates -checkhost uas.mri
 
 Pastikan hostname cocok dan tanggal berlaku benar. Browser biasa tidak memercayai Origin CA secara langsung. Pertahankan proxy Cloudflare aktif.
 
-## 6. Pasang login tim dan Nginx host
+## 6. Pasang Nginx host
 
-Buat satu akun per anggota yang boleh melihat demo. Gunakan password unik saat diminta. Ganti `demo17` untuk akun lain. Jangan gunakan opsi `-c` pada file yang sudah berisi akun.
-
-```bash
-sudo touch /etc/nginx/uas/team.htpasswd
-sudo chown root:www-data /etc/nginx/uas/team.htpasswd
-sudo chmod 640 /etc/nginx/uas/team.htpasswd
-sudo htpasswd -B /etc/nginx/uas/team.htpasswd demo17
-```
+Pratinjau publik menggunakan `auth_basic off` dan hanya melayani GET/HEAD untuk halaman utama, aset statis Next.js, favicon dan health/ready. Rute lain ditolak. Jangan membuka endpoint akun, registrasi atau absensi sebelum otorisasi aplikasi diuji. Simpan file htpasswd lama secara privat untuk pemulihan bila diperlukan.
 
 Nginx hanya memercayai header IP pengunjung dari [jaringan Cloudflare](https://developers.cloudflare.com/fundamentals/concepts/cloudflare-ip-addresses/). Blok ini memvalidasi kedua daftar sebelum menulis konfigurasi. Ulangi bila daftar berubah, sesuaikan firewall dan uji ulang Nginx.
 
@@ -196,24 +188,48 @@ Di Cloudflare atur **SSL/TLS → Overview → Full (strict)** untuk hostname ini
 
 ## 7. Uji sebelum membagikan tautan
 
-Di VPS uji origin melalui loopback. Opsi `-k` hanya untuk memeriksa respons tanpa kredensial dari Origin CA di loopback. Harus muncul 401.
+Di VPS yang telah terpasang, cadangkan konfigurasi saat ini dan terapkan template terbaru. Dari PowerShell laptop salin template ke home akun VPS; contoh untuk root pada IP yang diketahui.
 
-```bash
-curl -ksS --resolve uas.mrizqullah.my.id:443:127.0.0.1 -o /dev/null -w '%{http_code}\n' https://uas.mrizqullah.my.id/api/ready
+```powershell
+scp .\infrastructure\nginx\uas.mrizqullah.my.id.conf root@172.104.33.232:~/uas-preview-nginx.conf
+ssh root@172.104.33.232
 ```
 
-Di laptop gunakan PowerShell. Masukkan password saat diminta. Jangan gunakan `-k` untuk domain publik.
+Di VPS pastikan file site aktif sesuai konfigurasi sebelumnya. Jika berbeda, hentikan dan sesuaikan target.
+
+```bash
+(
+  set -eu
+  site=/etc/nginx/sites-available/uas.mrizqullah.my.id.conf
+  test -f "$site"
+  test "$(readlink -f /etc/nginx/sites-enabled/uas.mrizqullah.my.id.conf)" = "$site"
+  backup="/etc/nginx/uas/host-$(date -u +%Y%m%dT%H%M%SZ).conf.bak"
+  sudo cp -a "$site" "$backup"
+  sudo install -m 644 "$HOME/uas-preview-nginx.conf" "$site"
+  if sudo nginx -t && sudo systemctl reload nginx; then
+    echo "Konfigurasi dimuat. Cadangan: $backup"
+  else
+    sudo cp -a "$backup" "$site"
+    sudo nginx -t && sudo systemctl reload nginx
+    exit 1
+  fi
+)
+```
+
+Dari laptop (tanpa kredensial, tanpa -k):
 
 ```powershell
 $url = 'https://uas.mrizqullah.my.id'
 curl.exe -I http://uas.mrizqullah.my.id/
 curl.exe -I "$url/"
-curl.exe -i "$url/api/ready"
-curl.exe -fsS -u demo17 "$url/api/health"
-curl.exe -fsS -u demo17 "$url/api/ready"
+curl.exe -fsS "$url/api/health"
+curl.exe -fsS "$url/api/ready"
+curl.exe -o NUL -sS -w "%{http_code}" "$url/admin/mahasiswa"
+curl.exe -o NUL -sS -w "%{http_code}" "$url/api/v1/admin/students"
+curl.exe -X POST -o NUL -sS -w "%{http_code}" "$url/api/ready"
 ```
 
-HTTP harus mengarah ke HTTPS. Tanpa login, halaman dan API harus memberi 401. Setelah login kedua endpoint harus mengembalikan `{"status":"ok"}`. Buka [demo](https://uas.mrizqullah.my.id) di jendela privat, login, periksa koneksi, izinkan kamera lalu hentikan. Pastikan indikator kamera padam. Tutup jendela privat setelah demo. Jika salah satu pemeriksaan akses gagal, tahan pembagian tautan.
+Syarat: HTTP dialihkan ke HTTPS, halaman utama 200 tanpa tantangan Basic Auth, health/ready berisi status ok, rute privat 404 dan permintaan POST 405. Buka halaman utama melalui jendela privat dan uji pratinjau serta penghentian kamera. Jika gagal, tahan pembagian tautan dan pulihkan konfigurasi dari cadangan.
 
 ## 8. Pembaruan, backup dan pemulihan
 
@@ -235,7 +251,7 @@ Catat hash commit atau SHA-256 arsip yang berhasil. Simpan salinan rilis lama da
 - Siapkan rilis di direktori baru seperti `$HOME/uas-v2` sesuai langkah 3. Dari direktori baru gunakan `uas() { sudo docker compose -p uas-server --env-file "$HOME/uas/.env.server" -f compose.server.yaml "$@"; }`. Pertahankan direktori lama dan nama proyek agar volume tetap sama. Jalankan `uas config -q`. Terapkan hanya SQL baru yang ditinjau pada volume lama mengikuti [petunjuk SQL](../README.md#sql-dan-pengujian). Mengubah password di file saja tidak merotasi password database lama.
 - Jalankan `uas up --build -d --wait --wait-timeout 180 && uas restart nginx` agar proxy internal memuat ulang alamat container. Jika konfigurasi host berubah, cadangkan salinan lama di luar `sites-enabled`, pasang file baru tanpa mengulang symlink dan jalankan `sudo nginx -t && sudo systemctl reload nginx`. Ulangi langkah 7.
 - Jika gagal dan skema kompatibel, kembali ke direktori rilis sebelumnya memakai rahasia dan proyek yang sama. Jalankan ulang perintah up dan restart di atas, pulihkan konfigurasi host lama bila berubah dan ulangi pengujian. Jika skema tidak kompatibel, hentikan penulisan dan pulihkan backup ke database terpisah untuk verifikasi sebelum beralih. Jangan jalankan `down -v`.
-- Cabut akses satu akun dengan `sudo htpasswd -D /etc/nginx/uas/team.htpasswd demo17`. Untuk menutup demo jalankan `uas stop`. Catat masa berlaku Origin CA dan perbarui sebelum kedaluwarsa.
+- Untuk menutup pratinjau jalankan `uas stop`. Simpan file htpasswd lama untuk rollback. Catat masa berlaku Origin CA dan perbarui sebelum kedaluwarsa.
 
 ## Diagnosis cepat
 
@@ -244,6 +260,87 @@ Catat hash commit atau SHA-256 arsip yang berhasil. Simpan salinan rilis lama da
 | 521 atau 522 | Cek IP DNS, firewall Cloudflare, `sudo systemctl status nginx` dan listener 443. |
 | 525 atau 526 | Cek `sudo nginx -t`, pasangan key dan sertifikat, masa berlaku dan hostname. Pertahankan Full (strict). |
 | Redirect berulang | Periksa mode SSL dan aturan pengalihan Cloudflare. |
-| 401 setelah login atau 500 | Cek nama akun dan `sudo -u www-data test -r /etc/nginx/uas/team.htpasswd`. |
+| Prompt Basic Auth masih muncul | Periksa site aktif, `sudo nginx -t`, reload dan uji jendela privat. |
 | 502 atau 503 | Ulangi langkah 4 bagian curl. Cek `uas ps` dan `uas logs --tail 40 backend nginx db` secara privat. |
 | Kamera tidak tersedia | Pastikan browser membuka HTTPS, izin kamera aktif dan kamera tidak sedang dipakai aplikasi lain. |
+
+## 9. Mengaktifkan absensi wajah live MobileNetV2 di VPS (Demo kelompok)
+
+Pastikan langkah 1–8 sudah berjalan dan backup database sudah dibuat.
+
+### A. Salin 3 bobot asli FINAL ke VPS (di luar Git & Docker image)
+
+Di VPS buat direktori model beserta subfolder `ensemble/` (sesuai `konfigurasi_terbaik.json`) dengan izin baca untuk container (UID 10001):
+
+```bash
+sudo install -d -m 0755 /opt/uas-models /opt/uas-models/ensemble
+```
+
+Dari PowerShell laptop, salin `konfigurasi_terbaik.json` dan ketiga file `.keras` asli dari subfolder `ensemble\` (jangan unggah ke Git):
+
+```powershell
+$final = '.\machine-learning\DL\hasil_absensi\perbaikan_r1\batches\FINAL_20261225_124828'
+scp "$final\konfigurasi_terbaik.json" "${Vps}:/tmp/"
+scp "$final\ensemble\IMP02_FT60.keras" "$final\ensemble\IMP02_FT60_S124.keras" "$final\ensemble\IMP02_FT60_S125.keras" "${Vps}:/tmp/"
+```
+
+Di VPS pindahkan ke `/opt/uas-models` dan `/opt/uas-models/ensemble`, lalu atur izin baca:
+
+```bash
+sudo mv /tmp/konfigurasi_terbaik.json /opt/uas-models/
+sudo mv /tmp/IMP02_FT60*.keras /opt/uas-models/ensemble/
+sudo chmod 0644 /opt/uas-models/konfigurasi_terbaik.json /opt/uas-models/ensemble/IMP02_FT60*.keras
+ls -lh /opt/uas-models /opt/uas-models/ensemble
+```
+
+### B. Terapkan migrasi SQL pada volume lama (tanpa menghapus volume)
+
+Setelah backup database (langkah 8), terapkan migrasi yang belum dijalankan:
+
+```bash
+cd "$HOME/uas"
+uas() { sudo docker compose --env-file .env.server -f compose.server.yaml "$@"; }
+uas exec -T db psql -v ON_ERROR_STOP=1 -U attendance_server -d attendance_server < backend/sql/004_accounts.sql
+uas exec -T db psql -v ON_ERROR_STOP=1 -U attendance_server -d attendance_server < backend/sql/006_face_profiles.sql
+```
+
+### C. Aktifkan fitur di `.env.server` lalu build & jalankan
+
+Tambahkan konfigurasi berikut ke `.env.server` (pertahankan `SERVER_DB_PASSWORD` lama):
+
+```dotenv
+INSTALL_ML=1
+ACCOUNTS_ENABLED=1
+RECOGNITION_ENABLED=1
+RECOGNITION_THRESHOLD=0.80
+RECOGNITION_DETECTOR=haar
+RECOGNITION_PRELOAD=1
+MODEL_HOST_DIR=/opt/uas-models
+```
+
+Build image backend ML (TensorFlow 2.22 CPU + OpenCV headless, 1 worker) dan jalankan ulang:
+
+```bash
+uas config -q
+uas up --build -d --wait --wait-timeout 240
+uas restart nginx
+curl -fsS http://127.0.0.1:8180/api/health
+curl -fsS http://127.0.0.1:8180/api/ready
+```
+
+Buat akun admin awal bila belum ada:
+
+```bash
+uas exec backend python -m app.create_admin
+```
+
+Perbarui konfigurasi Nginx host memakai `infrastructure/nginx/uas.mrizqullah.my.id.conf` terbaru (langkah 7) agar rute `/masuk`, `/admin`, `/mahasiswa` dan `/api/v1/` terbuka, sedangkan rute simulasi demo tetap 404.
+
+### D. Urutan uji demo di `https://uas.mrizqullah.my.id`
+
+1. Pastikan rute simulasi mati (`404`): `/login` harus **404**.
+2. Buka `/masuk` (atau tombol **Login Admin** di halaman utama) → login sebagai admin.
+3. Buka **Mahasiswa** (`/admin/mahasiswa`) → tambahkan data anggota kelompok → klik **Daftarkan wajah** (`/admin/registrasi-kamera`) untuk mengambil 12 sampel wajah tiap anggota, lalu tekan **Verifikasi wajah** untuk mengambil frame baru. Profil hanya disimpan setelah verifikasi berhasil.
+4. Buka halaman utama **`https://uas.mrizqullah.my.id/`** (tanpa perlu login!) → klik **Mulai absen wajah** → uji anggota terdaftar (**Hadir** lalu **Sudah Absen**) dan 1–2 orang luar kelompok (**Tidak Dikenali**).
+5. Jika orang luar masih lolos atau anggota sering ditolak, sesuaikan `RECOGNITION_THRESHOLD` di `.env.server` (mis. `0.82` atau `0.78`) lalu jalankan `uas up -d backend`.
+6. Di dashboard admin, buka **Riwayat** (`/admin/riwayat`) untuk melihat rekap WITA, skor Cosine, dan mengunduh CSV.

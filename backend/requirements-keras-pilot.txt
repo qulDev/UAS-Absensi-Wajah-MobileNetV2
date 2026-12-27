@@ -1,0 +1,4 @@
+# Opsional untuk crop dalam proses Keras yang sama. Jika tidak tersedia,
+# evaluator memakai OpenCV dari environment proyek utama lewat pipe lokal.
+-r requirements-keras.txt
+opencv-python==5.1.0.95

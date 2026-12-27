@@ -1,10 +1,10 @@
-# Rencana dan lembar bukti deployment UAS Kelompok 17
+# Rencana dan lembar bukti deployment UAS Kelompok 2
 
 **Target** — Pratinjau privat aplikasi absensi wajah MobileNetV2 di Ubuntu 4 vCPU/8 GB melalui https://uas.mrizqullah.my.id. Versi Ubuntu, kapasitas disk dan layanan aktif perlu diperiksa pada VPS. Gunakan [panduan perintah](DEPLOY-VPS.md) bersama checklist ini. Angka dan respons di kolom target adalah kriteria penerimaan. Isi hasil aktual saat pelaksanaan.
 
 **Cakupan** — Pratinjau kamera lokal di browser, Next.js, FastAPI, PostgreSQL 17 dan dua lapisan Nginx. APP_ENV=server berlaku untuk frontend dan backend. Tidak ada simulasi lokal, inferensi, pengumpulan wajah, unggahan 80 foto, data laptop atau pencatatan kehadiran. Jangan pasang TensorFlow atau perangkat training untuk rilis ini.
 
-Browser → Cloudflare Proxied → HTTPS Nginx Ubuntu (login tim dan pembatasan permintaan) → 127.0.0.1:8180 → Nginx Compose → Next.js atau FastAPI → PostgreSQL internal melalui FastAPI.
+Browser → Cloudflare Proxied → HTTPS Nginx Ubuntu (pratinjau publik terbatas dan pembatasan permintaan) → 127.0.0.1:8180 → Nginx Compose → Next.js atau FastAPI → PostgreSQL internal melalui FastAPI.
 
 ## 1. Pembagian kerja dan bukti
 
@@ -90,7 +90,7 @@ Uji loopback sebelum lanjut. Jika container belum sehat, periksa log secara priv
 
 ## 4. Nginx dan Cloudflare
 
-1. Ikuti langkah 5–6 panduan. Buat private key dan CSR di VPS. Kirim hanya CSR ke Cloudflare Origin Server, batasi sertifikat ke uas.mrizqullah.my.id. Pasang sertifikat, login tim, daftar IP Cloudflare dan konfigurasi Nginx host. Jangan merekam layar saat memasukkan rahasia.
+1. Ikuti langkah 5–6 panduan. Buat private key dan CSR di VPS. Kirim hanya CSR ke Cloudflare Origin Server, batasi sertifikat ke uas.mrizqullah.my.id. Pasang sertifikat, aturan pratinjau publik, daftar IP Cloudflare dan konfigurasi Nginx host. Jangan merekam layar saat memasukkan rahasia.
 2. Jalankan sudo nginx -t sebelum reload. Uji origin melalui loopback sesuai langkah 7. Pastikan akses tanpa autentikasi mendapat 401 dan origin hanya menerima trafik web dari rentang Cloudflare. Batasi SSH ke IP admin yang sah.
 3. Di DNS, buat atau periksa A bernama uas menuju IPv4 VPS dari panel penyedia dengan Proxied aktif dan TTL Auto. Periksa AAAA dan konflik CNAME. Aktifkan Full (strict) untuk hostname ini setelah origin siap. Hindari perubahan seluruh zona bila berdampak pada situs lain. Cek sertifikat edge aktif, redirect HTTPS dan bypass cache.
 4. Jalankan langkah 7 panduan dari laptop. Masukkan sandi secara interaktif. Jangan gunakan opsi -k untuk domain publik. Periksa hasil dari ponsel juga.

@@ -1,8 +1,12 @@
 # Daftar pekerjaan tersisa dan serah terima tim ML
 
-**26 Desember 2026 (WITA) | Kelompok 17 | Acuan:** [rencana](PLAN.md), [daftar tugas](TASKS.md), [status](STATUS.md).
+**26 Desember 2026 (WITA) | Kelompok 2 | Acuan:** [rencana](PLAN.md), [daftar tugas](TASKS.md), [status](STATUS.md).
 
 ## Prioritas 1 — untuk tim ML
+
+**Pembaruan 27 Desember 2026 WITA:** UAS-13D menguji YuNet sebagai detektor offline sebelum UAS-13B tanpa SFace atau perubahan bobot MobileNetV2. Paket peserta mengikat checksum ONNX, runtime dan konfigurasi crop; referensi dan ambang divalidasi ulang untuk crop baru.
+
+**Keputusan 27 Desember 2026 WITA:** UAS-13B kini dikerjakan programmer bersama pengguna tanpa menunggu tim ML. Checklist berikut tetap berlaku; tim ML tetap menangani bukti training historis dan pembanding akademik.
 
 Paket DL R1 FINAL yang diterima sudah dapat diaudit. Referensi uji Kaggle berisi 347/387 prediksi benar (89,66%) dengan macro F1 0,8902. Model berisi 31 kelas Kaggle dan ambang 0,0. Tidak tersedia sampel wajah asing pada kalibrasi dan uji tersebut. Angka ini belum membuktikan pengenalan peserta UAS atau penolakan wajah asing.
 
@@ -16,9 +20,13 @@ Paket DL R1 FINAL yang diterima sudah dapat diaudit. Referensi uji Kaggle berisi
 | UAS-13B | Uji kandidat peserta pada CPU tanpa GPU dalam lingkungan yang dapat dipakai API/server. | Waktu muat, latensi per permintaan setelah warmup (median dan p95, jumlah percobaan dan spesifikasi mesin), kebutuhan memori, versi dependensi, bentuk tensor dan contoh respons. |
 | UAS-08, UAS-05 | Rapikan bukti eksperimen akademik, grafik, metode dan keterbatasan sesuai proposal. A/B PyTorch ditangani tim ML jika diperlukan untuk laporan. | Laporan agregat yang membedakan hasil Kaggle, peserta, dan orang asing. Jangan membandingkan skor dari split berbeda seolah-olah setara. A/B tidak menjadi penghalang integrasi kandidat peserta yang telah lulus. |
 
-Calon ekstraktor fitur [dl_features.py](../backend/app/dl_features.py) tersedia untuk diuji tim ML di environment Keras yang sudah terpasang. Masukan crop wajah terpreproses oleh `dl_inference.preprocess`, keluaran N x 3 x 2 x 512 (anggota dan view terpisah). Pilih aturan agregasi dan referensi hanya berdasarkan validasi peserta, termasuk relawan asing dan crop; jangan memilih dari uji. Audit struktur lokal menemukan 80 file foto pada satu folder dengan empat sesi, tanpa relawan asing. Pengguna mengonfirmasi foto miliknya tetapi meminta tidak digunakan. Jangan membuka, mengunggah atau menghapusnya. Evaluasi menunggu data yang disepakati. Prioritas sementara beralih ke pratinjau privat VPS tanpa inferensi.
+Calon ekstraktor fitur [dl_features.py](../backend/app/dl_features.py) tersedia untuk diuji tim ML di environment Keras yang sudah terpasang. Masukan crop wajah terpreproses oleh `dl_inference.preprocess`, keluaran N x 3 x 2 x 512 (anggota dan view terpisah). Pilih aturan agregasi dan referensi hanya berdasarkan validasi peserta, termasuk relawan asing dan crop; jangan memilih dari uji. Audit struktur lokal menemukan 80 file foto pada satu folder dengan empat sesi, tanpa relawan asing. Pengguna kemudian mengizinkan pilot deskriptif koleksi lama satu peserta (latih2/validasi); hasil tersedia di STATUS.md. Tidak boleh dipakai untuk kalibrasi penuh, isi sesi uji lama tetap tertutup. Koleksi pilot-r1 baru tidak ditemukan saat pemeriksaan metadata terbaru, sehingga perlu konfirmasi lokasi dan peserta/relawan tambahan untuk UAS-13B. Pratinjau privat VPS telah dipasang menurut pengguna; pengujian publik lengkap belum dikonfirmasi. Fokus kembali ke pengembangan lokal tanpa inferensi peserta.
 
-PIC individu tim ML masih menunggu penetapan tim. Setiap anggota mengambil ID sesuai [TASKS.md](TASKS.md) dan mencatat bukti di STATUS.md.
+PIC validasi kini programmer bersama pengguna. Ketersediaan peserta/relawan baru dan persetujuan masih perlu dikonfirmasi; lihat [TASKS.md](TASKS.md).
+
+Preflight CPU UAS-13C lulus: 35,29 detik verifikasi dan muat; 10 iterasi setelah 2 warmup, median 1.914,69 ms dan p95 2.316,68 ms. Dapat diulang melalui [README](../README.md). Hanya pola sintetis, bukan validasi peserta atau latensi absensi lengkap.
+
+Evaluator kandidat offline UAS-13B tersedia di [participant_pilot.py](../backend/app/participant_pilot.py), termasuk audit, pilot satu peserta, kalibrasi validasi serta uji dengan kunci yang tidak boleh ditimpa. Referensi dan skor diproses di memori; laporan agregat dan kunci privat saja. Pemilihan metode dan ambang nyata tetap memerlukan data baru, kriteria disepakati sebelum validasi dan bukti antarframe fisik. Lihat [README](../README.md#evaluasi-kandidat-peserta-dl-r1-uas-13b).
 
 ## Paket yang dibutuhkan programmer
 
@@ -52,4 +60,4 @@ Model, foto, referensi/embedding, manifest per foto, prediksi individual dan dat
 - Uji frontend terakhir: 15 lulus, typecheck dan build lulus; tes HTTP integrasi build produksi dan mode server lulus. Halaman utama/login build Docker sebelumnya diperiksa desktop dan 390 px. Visual dan interaksi build terbaru masih perlu diperiksa.
 - Audit lokal Keras: tiga arsip ZIP asli lolos CRC dan kontrak bentuk, 2.562 entri unik manifest, tidak ada grup lintas split, metrik tersimpan dan confusion matrix konsisten. Inferensi TensorFlow asli telah lulus di CPU; 387/387 prediksi ulang cocok (347 benar), macro F1 0,8902. Tidak ada training atau perubahan bobot.
 
-**Urutan berikutnya:** tim ML mulai UAS-13B dengan bobot asli yang telah lulus UAS-13A. Programmer menuntaskan review UI dan pemeriksaan endpoint Nginx tanpa mengulang tes database yang telah lulus. Integrasi registrasi/absensi nyata menunggu paket peserta dan penerimaan teknis tersebut. Rilis ke server membutuhkan izin terpisah.
+**Urutan berikutnya:** programmer dan pengguna menyiapkan UAS-13B dengan bobot asli yang telah lulus UAS-13A. UAS-16A lulus 58 tes PostgreSQL dari pengguna. UAS-16B/C dan UAS-07C telah diimplementasikan; review UI dan pengujian PostgreSQL riwayat terbaru masih diperlukan. Preflight teknis UAS-13C tidak menggantikan validasi peserta. Integrasi registrasi/absensi nyata menunggu paket peserta dan penerimaan teknis tersebut. Rilis ke server membutuhkan izin terpisah.

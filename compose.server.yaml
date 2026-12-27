@@ -16,14 +16,25 @@ services:
       timeout: 3s
       retries: 15
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        INSTALL_ML: ${INSTALL_ML:-0}
     restart: unless-stopped
     environment:
       APP_ENV: server
+      ACCOUNTS_ENABLED: ${ACCOUNTS_ENABLED:-0}
+      RECOGNITION_ENABLED: ${RECOGNITION_ENABLED:-0}
+      RECOGNITION_THRESHOLD: ${RECOGNITION_THRESHOLD:-0.80}
+      RECOGNITION_DETECTOR: ${RECOGNITION_DETECTOR:-haar}
+      RECOGNITION_MODEL_DIR: /models
+      RECOGNITION_PRELOAD: ${RECOGNITION_PRELOAD:-0}
       PGHOST: db
       PGUSER: attendance_server
       PGDATABASE: attendance_server
       PGPASSWORD: ${SERVER_DB_PASSWORD:?Isi SERVER_DB_PASSWORD di .env.server}
+    volumes:
+      - ${MODEL_HOST_DIR:-./machine-learning/models}:/models:ro
     depends_on:
       db:
         condition: service_healthy
@@ -37,6 +48,8 @@ services:
     restart: unless-stopped
     environment:
       APP_ENV: server
+      ACCOUNTS_ENABLED: ${ACCOUNTS_ENABLED:-0}
+      RECOGNITION_ENABLED: ${RECOGNITION_ENABLED:-0}
   nginx:
     image: nginx:alpine
     restart: unless-stopped

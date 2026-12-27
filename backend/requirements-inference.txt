@@ -1,0 +1,5 @@
+# Dependensi inferensi CPU untuk container API saat INSTALL_ML=1 (di luar Git/bobot).
+tensorflow==2.22.0
+keras==3.15.1
+numpy>=2,<3
+opencv-python-headless>=4.10,<5

@@ -1,12 +1,16 @@
-# Konteks pengerjaan Kelompok 17
+# Konteks pengerjaan Kelompok 2
 
-Proyek UAS ini membangun absensi wajah berbasis MobileNetV2. Tim ML menangani dataset, training dan ekspor model. Programmer menangani frontend, backend, database, integrasi model dan DevOps. Aplikasi menggunakan Next.js, FastAPI, PostgreSQL dengan SQL langsung, dan Docker Compose dengan konfigurasi laptop dan server terpisah.
+Proyek UAS ini membangun absensi wajah berbasis MobileNetV2. Tim ML menangani dataset, training dan ekspor model. Programmer menangani frontend, backend, database, integrasi model dan DevOps serta, sesuai keputusan 27 Desember 2026 WITA, validasi kandidat peserta UAS-13B bersama pengguna tanpa training ulang. Aplikasi menggunakan Next.js, FastAPI, PostgreSQL dengan SQL langsung, dan Docker Compose dengan konfigurasi laptop dan server terpisah.
 
 Tim terdiri dari Andrian Wahyu Syahputra, M. Rizqullah, Baiq Fadilatul Islamiah, dan M. Sulthan. Setiap anggota dapat mengambil tugas yang PIC-nya masih kosong.
 
 | Dokumen | Kapan dibaca |
 |---|---|
 | [PLAN.md](PLAN.md) | [Rencana aplikasi sampai rilis](PLAN.md#rencana-aplikasi-sampai-rilis), [integrasi model](PLAN.md#penyesuaian-hasil-training-keras), eksperimen pembanding, urutan kerja dan riwayat keputusan |
+| [Kandidat detektor YuNet](PLAN.md#uas-13d-kandidat-detektor-yunet) | Preflight dan validasi crop sebelum UAS-13B; MobileNetV2 FINAL tetap pengenal identitas |
+| [Jalur kritis absensi nyata](PLAN.md#rencana-eksekusi-sampai-absensi-nyata-uas-13b--uas-15c--uas-07) | Data minimum, gerbang validasi, registrasi HP, absensi, rilis dan jalur uji sintetis paralel |
+| [Registrasi lewat HP](PLAN.md#registrasi-lewat-hp) | Tahapan, PIC, pengujian dan batas pilot UAS-15D |
+| [Akun dan dashboard](PLAN.md#akun-dan-dashboard) | Urutan UAS-16A/B/C, akses admin dan mahasiswa, rancangan SQL, API dan pengujian |
 | [REGISTRASI.md](REGISTRASI.md) | [Prototipe interaktif](../docs/registrasi-wajah.html), tahapan mahasiswa dan admin, API, privasi dan penerimaan profil |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Alur data, komponen, teknologi dan tahap implementasi |
 | [GITHUB.md](GITHUB.md) | Batas publikasi kode, data dan hasil eksperimen |

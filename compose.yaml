@@ -14,14 +14,26 @@ services:
       timeout: 3s
       retries: 15
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        INSTALL_ML: ${INSTALL_ML:-0}
     environment:
       PGHOST: db
+      ACCOUNTS_ENABLED: ${ACCOUNTS_ENABLED:-0}
+      MOBILE_ENROLLMENT_DEMO: ${MOBILE_ENROLLMENT_DEMO:-0}
+      RECOGNITION_ENABLED: ${RECOGNITION_ENABLED:-0}
+      RECOGNITION_THRESHOLD: ${RECOGNITION_THRESHOLD:-0.80}
+      RECOGNITION_DETECTOR: ${RECOGNITION_DETECTOR:-haar}
+      RECOGNITION_MODEL_DIR: /models
+      RECOGNITION_PRELOAD: ${RECOGNITION_PRELOAD:-0}
       REGISTRATION_DEMO: postgres
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
       PGUSER: attendance
       PGDATABASE: attendance
       PGPASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+    volumes:
+      - ${MODEL_HOST_DIR:-./machine-learning/models}:/models:ro
     depends_on:
       db:
         condition: service_healthy
@@ -29,6 +41,9 @@ services:
     build: ./frontend
     environment:
       REGISTRATION_DEMO: "1"
+      ACCOUNTS_ENABLED: ${ACCOUNTS_ENABLED:-0}
+      MOBILE_ENROLLMENT_DEMO: ${MOBILE_ENROLLMENT_DEMO:-0}
+      RECOGNITION_ENABLED: ${RECOGNITION_ENABLED:-0}
   nginx:
     image: nginx:alpine
     ports:

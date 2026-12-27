@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, CameraOff, ScanFace, ShieldCheck, Wifi } from "lucide-react";
+import { ArrowRight, Camera, CameraOff, ScanFace, ShieldCheck, Wifi } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -18,11 +18,20 @@ function explainCameraError(error: unknown) {
   return "Kamera gagal dibuka. Periksa perangkat dan izin browser, lalu coba lagi.";
 }
 
-export default function CameraStation({ demoEnabled }: { demoEnabled: boolean }) {
+export default function CameraStation({
+  demoEnabled,
+  accountsEnabled,
+  recognitionEnabled = false,
+}: {
+  demoEnabled: boolean;
+  accountsEnabled: boolean;
+  recognitionEnabled?: boolean;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const request = useRef(0);
   const [state, setState] = useState<CameraState>("idle");
+  const [facing, setFacing] = useState<"user" | "environment">("user");
   const [error, setError] = useState("");
   const [connection, setConnection] = useState("Belum diperiksa");
   const reduced = useReducedMotion();
@@ -67,7 +76,7 @@ export default function CameraStation({ demoEnabled }: { demoEnabled: boolean })
     setState("starting");
     try {
       const input = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user" },
+        video: { facingMode: facing === "environment" ? { exact: "environment" } : "user" },
         audio: false,
       });
       if (id !== request.current || !video.current) {
@@ -108,11 +117,11 @@ export default function CameraStation({ demoEnabled }: { demoEnabled: boolean })
     <main className="station">
       <header className="station-header">
         <div className="station-brand"><ScanFace aria-hidden="true" size={27} /> Universitas Bumigora</div>
-        <span>UAS Deep Learning · Kelompok 17</span>
+        <span>UAS Deep Learning · Kelompok 2</span>
       </header>
       <section className="station-content" aria-labelledby="title">
         <div className="viewfinder">
-          <video ref={video} muted playsInline aria-label="Pratinjau kamera" className={live ? "live" : ""} />
+          <video ref={video} muted playsInline aria-label="Pratinjau kamera" className={(live ? "live " : "") + (facing === "environment" ? "rear" : "")} />
           <div className="face-guide" aria-hidden="true" />
           {!live && <CameraOff className="camera-placeholder" aria-hidden="true" size={36} strokeWidth={1.4} />}
           <div className="camera-state" role="status">
@@ -129,15 +138,36 @@ export default function CameraStation({ demoEnabled }: { demoEnabled: boolean })
                 "Aktifkan kamera untuk melihat posisi wajah dan pencahayaan.")}
             </p>
           </motion.div>
+          <label className="camera-select">Pilihan kamera
+            <select value={facing} onChange={event => {stop();setFacing(event.target.value === "environment" ? "environment" : "user");}}>
+              <option value="user">Kamera depan / webcam</option>
+              <option value="environment">Kamera belakang</option>
+            </select>
+          </label>
           <button type="button" className="camera-action" onClick={live || starting ? () => stop() : start}>
             {live || starting ? <CameraOff aria-hidden="true" size={19} /> : <Camera aria-hidden="true" size={19} />}
             {live ? "Matikan kamera" : starting ? "Batalkan" : error ? "Coba lagi" : "Aktifkan kamera"}
           </button>
-          <p className="camera-privacy"><ShieldCheck aria-hidden="true" size={19} /> Pratinjau berjalan di perangkat ini. Pencatatan kehadiran belum aktif.</p>
-          {demoEnabled && <div className="demo-entry">
-            <a href="/login">Buka simulasi absensi</a>
-            <p>Registrasi, pemindaian, dan riwayat dengan data contoh. Kamera tidak diperlukan.</p>
-          </div>}
+          <p className="camera-privacy">
+            <ShieldCheck aria-hidden="true" size={19} />{" "}
+            {recognitionEnabled
+              ? "Halaman ini khusus pratinjau kamera lokal. Untuk registrasi wajah dan absensi live MobileNetV2, masuk ke portal akun."
+              : "Pratinjau berjalan di perangkat ini. Pencatatan kehadiran belum aktif."}
+          </p>
+          {accountsEnabled && (
+            <div className="portal-entry">
+              <a href="/masuk" className="portal-cta">
+                <span>{recognitionEnabled ? "Masuk portal absensi live" : "Masuk ke akun absensi"}</span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </a>
+            </div>
+          )}
+          {demoEnabled && (
+            <div className="demo-entry">
+              <a href="/login">Buka simulasi absensi</a>
+              <p>Mode simulasi lokal dengan data contoh (tanpa kamera).</p>
+            </div>
+          )}
         </div>
       </section>
       <footer className="station-footer">
