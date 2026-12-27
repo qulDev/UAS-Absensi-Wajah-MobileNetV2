@@ -5,7 +5,7 @@ import unittest
 HAS_DEPS = all(importlib.util.find_spec(name) is not None for name in ("numpy", "PIL"))
 if HAS_DEPS:
     import numpy as np
-    from backend.app.dl_features import extract_features
+    from backend.app.dl_features import extract_features, synthetic_batch, benchmark_features
 
 
 @unittest.skipUnless(HAS_DEPS, "Dependensi inferensi opsional belum terpasang.")
@@ -38,3 +38,28 @@ class FeatureTests(unittest.TestCase):
                       lambda x, training: np.full((len(x), 512), np.nan)):
             with self.assertRaises(ValueError):
                 extract_features([model] * 3, self.batch)
+
+    def test_synthetic_preflight(self):
+        batch = synthetic_batch()
+        self.assertEqual(batch.shape, (1, 224, 224, 3))
+        self.assertEqual(batch.dtype, np.float32)
+        self.assertTrue(np.isfinite(batch).all())
+        self.assertTrue((batch >= -1).all() and (batch <= 1).all())
+        self.assertFalse(np.array_equal(batch, batch[:, :, ::-1, :]))
+        def model(views, training):
+            return np.repeat(views[:, 0, 0, :1], 512, axis=1)
+        result = benchmark_features([model]*3, iterations=2, warmup=1)
+        self.assertEqual(result["shape"], (1, 3, 2, 512))
+        self.assertEqual(result["iterations"], 2)
+        self.assertGreaterEqual(result["p95_ms"], result["median_ms"])
+        with self.assertRaises(ValueError):
+            benchmark_features([model]*3, iterations=1)
+
+    def test_preflight_rejects_inconsistent_output(self):
+        count = 0
+        def unstable(views, training):
+            nonlocal count
+            count += 1
+            return np.full((len(views), 512), count, dtype=np.float32)
+        with self.assertRaisesRegex(ValueError, "tidak konsisten"):
+            benchmark_features([unstable]*3, iterations=2, warmup=1)

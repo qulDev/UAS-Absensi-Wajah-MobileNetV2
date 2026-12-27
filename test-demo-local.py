@@ -124,7 +124,7 @@ def main():
     password = secrets.token_urlsafe(24)
     api_url, ui_url = f"http://127.0.0.1:{api_port}", f"http://127.0.0.1:{ui_port}"
     env = dict(os.environ, API_ORIGIN=api_url, NEXT_TELEMETRY_DISABLED="1")
-    for key in ("DOCKER_BUILD", "DEMO_ADMIN_PASSWORD", "REGISTRATION_DEMO", "APP_ENV", "NODE_ENV"):
+    for key in ("DOCKER_BUILD", "DEMO_ADMIN_PASSWORD", "REGISTRATION_DEMO", "ACCOUNTS_ENABLED", "APP_ENV", "NODE_ENV"):
         env.pop(key, None)
     # Build dengan rewrite ke API uji; tidak menggunakan Nginx atau database aplikasi.
     subprocess.run(["bun", "run", "build"], cwd=FRONTEND, env=env, check=True)
@@ -133,13 +133,32 @@ def main():
     with service(backend, ROOT, dict(env, APP_ENV="local", REGISTRATION_DEMO="memory", DEMO_ADMIN_PASSWORD=password), api_url + "/api/health"):
         with service(frontend, FRONTEND, dict(env, APP_ENV="local", REGISTRATION_DEMO="1"), ui_url):
             flow(ui_url, password)
+    # Tanpa DB: hanya render rute dan uji penolakan sesi kosong.
+    with service(backend, ROOT, dict(env, APP_ENV="local", ACCOUNTS_ENABLED="1"), api_url + "/api/health"):
+        with service(frontend, FRONTEND, dict(env, APP_ENV="local", ACCOUNTS_ENABLED="1"), ui_url):
+            with httpx.Client(base_url=ui_url, trust_env=False, timeout=10) as client:
+                assert 'href="/masuk"' in request(client, "GET", "/").text
+                for path, label in (("/masuk", "Masuk ke akun"), ("/aktivasi", "Aktivasi akun"),
+                                    ("/admin", "Dashboard admin"), ("/mahasiswa", "Dashboard mahasiswa"),
+                                    ("/admin/mahasiswa", "Tambah mahasiswa"), ("/admin/riwayat", "Riwayat kehadiran"),
+                                    ("/mahasiswa/riwayat", "Riwayat kehadiran")):
+                    assert label in request(client, "GET", path).text.replace("<!-- -->", "")
+                request(client, "GET", "/api/v1/dashboard", 401)
+                request(client, "GET", "/api/v1/admin/students", 401)
+                request(client, "GET", "/api/v1/admin/attendance?date=2026-12-27", 401)
+                request(client, "GET", "/api/v1/me/attendance?date=2026-12-27", 401)
+            print("Lulus: rute akun opt-in dan dashboard menolak sesi kosong.", flush=True)
     with service(backend, ROOT, dict(env, APP_ENV="server", REGISTRATION_DEMO="memory"), api_url + "/api/health"):
         with service(frontend, FRONTEND, dict(env, APP_ENV="server", REGISTRATION_DEMO="1"), ui_url):
             with httpx.Client(base_url=ui_url, trust_env=False, timeout=10) as client:
                 assert 'href="/login"' not in request(client, "GET", "/").text
-                for path in ("/login", "/students", "/register", "/attendance", "/history"):
+                assert 'href="/masuk"' not in request(client, "GET", "/").text
+                for path in ("/login", "/students", "/register", "/attendance", "/history", "/masuk", "/aktivasi", "/admin", "/mahasiswa", "/admin/mahasiswa", "/admin/riwayat", "/mahasiswa/riwayat"):
                     request(client, "GET", path, 404)
                 request(client, "GET", "/api/admin/enrollments", 404)
+                request(client, "GET", "/api/v1/dashboard", 404)
+                request(client, "GET", "/api/v1/admin/attendance?date=2026-12-27", 404)
+                request(client, "GET", "/api/v1/me/attendance?date=2026-12-27", 404)
             print("Lulus: UI dan API simulasi tidak aktif di mode server.", flush=True)
     print("Uji HTTP integrasi selesai. Tidak menggunakan database atau kamera.")
 
