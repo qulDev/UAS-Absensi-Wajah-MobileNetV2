@@ -30,6 +30,7 @@ import {
   isRecognitionStatus,
   isScanResult,
   isScanSession,
+  nextScanDelay,
   scanStatusLabels,
   sendFrameRequest,
   type RecognitionStatus,
@@ -165,12 +166,11 @@ export default function KioskAttendance({ demoEnabled }: { demoEnabled: boolean 
       setResult(raw);
       setError("");
       // Jeda adaptif: cepat saat sedang menstabilkan 3 frame, lebih hemat request saat kosong/asing.
-      const delay =
-        raw.status === "hadir" || raw.status === "sudah_absen"
-          ? 2800
-          : raw.status === "belum_stabil"
-            ? 400
-            : 1000;
+      const delay = nextScanDelay(raw.status);
+      if (delay === null) {
+        await stopScan(false);
+        return;
+      }
       timerRef.current = window.setTimeout(() => {
         void scanLoop();
       }, delay);
@@ -244,6 +244,7 @@ export default function KioskAttendance({ demoEnabled }: { demoEnabled: boolean 
   const detector = session?.detector ?? statusInfo?.detector ?? null;
   const modelReady = session?.ready ?? statusInfo?.ready ?? false;
   const checking = connection === "Memeriksa koneksi…";
+  const completed = result !== null && nextScanDelay(result.status) === null;
 
   const tone =
     result?.status === "hadir"
@@ -282,7 +283,7 @@ export default function KioskAttendance({ demoEnabled }: { demoEnabled: boolean 
             {!running && <CameraOff className="camera-placeholder" aria-hidden="true" size={38} strokeWidth={1.4} />}
             <div className="camera-state" role="status">
               <span className={running ? "on" : ""} />
-              {running ? "Memindai wajah…" : starting ? "Membuka kamera…" : "Kamera nonaktif"}
+              {running ? "Memindai wajah…" : starting ? "Membuka kamera…" : completed ? "Pemindaian selesai" : "Kamera nonaktif"}
             </div>
           </div>
 
@@ -355,7 +356,7 @@ export default function KioskAttendance({ demoEnabled }: { demoEnabled: boolean 
             onClick={() => (running ? void stopScan(false) : void startScan())}
           >
             {running ? <CameraOff aria-hidden="true" size={20} /> : <Camera aria-hidden="true" size={20} />}
-            {running ? "Hentikan kamera" : starting ? "Menyiapkan…" : "Mulai absen wajah"}
+            {running ? "Hentikan kamera" : starting ? "Menyiapkan…" : completed ? "Mulai absen berikutnya" : "Mulai absen wajah"}
           </button>
 
           {error && (

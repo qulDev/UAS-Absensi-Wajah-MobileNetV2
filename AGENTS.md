@@ -28,6 +28,8 @@ Bangun sistem absensi wajah melalui kamera laptop dengan transfer learning Mobil
 - Simpan perubahan skema sebagai SQL bernomor berurutan di `backend/sql/`. Pertahankan migrasi yang sudah diterapkan. Dokumentasikan cara menerapkan SQL pada volume lama. Jangan menghapus volume untuk memperbarui skema.
 - Simpan waktu sebagai timestamptz. Satu mahasiswa hanya boleh absen sekali per hari kalender Asia/Makassar. Pertahankan indeks unik dan gunakan INSERT ... ON CONFLICT DO NOTHING RETURNING agar dua request bersamaan tidak membuat duplikat. Bedakan Hadir, Sudah Absen dan Tidak Dikenali.
 - Jangan mencatat kehadiran saat wajah tidak ada, lebih dari satu, tidak dikenal, hasil tidak stabil, atau model gagal. Uji duplikasi bersamaan dan pergantian hari WITA.
+- UAS-19: UI kiosk dan admin menghentikan kamera dan sesi pemindaian segera setelah hasil `hadir` atau `sudah_absen`; tampilkan hasil terakhir sampai pemindaian baru dimulai secara manual.
+- Koreksi riwayat UAS-19 hanya untuk admin terautentikasi dengan konfirmasi UI dan header aksi: hapus satu catatan berdasarkan ID `attendance`, bukan NIM. Jangan menghapus data mahasiswa, profil wajah atau catatan lain; mahasiswa tetap baca saja.
 - Hotfix UAS-19 (27 Desember 2026): pemindaian admin dan kiosk mengecualikan akun mahasiswa berstatus `disabled` dan memeriksa kembali status di bawah lock mahasiswa sebelum mencatat kehadiran; mahasiswa tanpa akun tetap dapat memakai kiosk. Registrasi kamera admin menyimpan atau mengganti profil hanya setelah verifikasi 1:1 frame tambahan secara manual terhadap referensi sampel, menggunakan threshold yang sudah berlaku. Jangan anggap verifikasi ini sebagai liveness atau validasi kalibrasi. Pertahankan konfigurasi model dan deployment.
 
 ## Protokol eksperimen

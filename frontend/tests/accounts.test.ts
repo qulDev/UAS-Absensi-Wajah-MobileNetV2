@@ -46,7 +46,7 @@ test("kontrak riwayat memisahkan admin, mahasiswa dan hari kosong", () => {
   const date = "2026-12-27";
   const entry = {recorded_at:"2026-12-26T16:00:00Z"};
   const personal = {date,items:[entry]};
-  const admin = {date,items:[{...entry,name:"Contoh",nim:"TEST-1"}],has_more:false};
+  const admin = {date,items:[{...entry,attendance_id:"1",name:"Contoh",nim:"TEST-1"}],has_more:false};
   expect(isAccountHistory(personal,"student",date)).toBe(true);
   expect(isAccountHistory(admin,"admin",date)).toBe(true);
   expect(isAccountHistory(admin,"student",date)).toBe(false);
@@ -56,12 +56,15 @@ test("kontrak riwayat memisahkan admin, mahasiswa dan hari kosong", () => {
   expect(isAccountHistory({...personal,items:[{recorded_at:"2026-12-27T01:00:00"}]},"student",date)).toBe(false);
   expect(isAccountHistory({...personal,items:[]},"student",date)).toBe(true);
   expect(isAccountHistory({...admin,items:[]},"admin",date)).toBe(true);
-  expect(isAccountHistory({...admin,items:[{...entry,name:"Contoh",nim:"TEST-1",confidence:0.9123}]},"admin",date)).toBe(true);
+  expect(isAccountHistory({...admin,items:[{...entry,attendance_id:"1",name:"Contoh",nim:"TEST-1",confidence:0.9123}]},"admin",date)).toBe(true);
+  expect(isAccountHistory({...admin,items:[{...entry,name:"Contoh",nim:"TEST-1"}]},"admin",date)).toBe(false);
+  expect(isAccountHistory({...admin,items:[{...admin.items[0],attendance_id:"0"}]},"admin",date)).toBe(false);
+  expect(isAccountHistory({...personal,items:[{...entry,attendance_id:"1"}]},"student",date)).toBe(false);
 });
 
 test("ekspor CSV memformat waktu WITA, skor cosine, dan menetralkan formula", () => {
   const csv = buildAttendanceCsv("2026-12-27", [
-    { name: "=CMD()", nim: "220101", recorded_at: "2026-12-27T04:00:00Z", confidence: 0.91234 },
+    { attendance_id: "1", name: "=CMD()", nim: "220101", recorded_at: "2026-12-27T04:00:00Z", confidence: 0.91234 },
   ]);
   expect(csv).toContain('"No","Tanggal WITA","NIM","Nama","Waktu WITA","Skor Cosine","Status"');
   expect(csv).toContain('"\'=CMD()"');

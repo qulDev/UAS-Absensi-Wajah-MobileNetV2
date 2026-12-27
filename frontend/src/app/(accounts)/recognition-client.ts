@@ -58,6 +58,12 @@ export const scanStatusLabels = {
 
 export type ScanStatus = keyof typeof scanStatusLabels;
 
+// null = hasil akhir; jangan jadwalkan frame berikutnya.
+export function nextScanDelay(status: ScanStatus): number | null {
+  if (status === "hadir" || status === "sudah_absen") return null;
+  return status === "belum_stabil" ? 400 : 1000;
+}
+
 export type ScanResult = {
   status: ScanStatus;
   message: string;

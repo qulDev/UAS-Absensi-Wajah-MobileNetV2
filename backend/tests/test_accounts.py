@@ -42,6 +42,8 @@ class AccountUnitTests(unittest.TestCase):
             self.assertEqual(client.get(BASE + "/dashboard").status_code, 401)
             self.assertEqual(client.get(BASE + "/admin/attendance?date=2026-12-27").status_code, 401)
             self.assertEqual(client.get(BASE + "/me/attendance?date=2026-12-27").status_code, 401)
+            self.assertEqual(client.delete(BASE + "/admin/attendance/1").status_code, 403)
+            self.assertEqual(client.delete(BASE + "/admin/attendance/1", headers=HEADERS).status_code, 401)
             self.assertEqual(client.post(BASE + "/auth/logout").status_code, 403)
             self.assertEqual(client.post(BASE + "/auth/login", json={}).status_code, 403)
         connection.assert_not_called()
@@ -72,6 +74,7 @@ class AccountUnitTests(unittest.TestCase):
             self.assertEqual(response.json()["student_id"], 2)
             self.assertNotIn("id", response.json())
             self.assertEqual(client.post(BASE + "/admin/students/1/invitations").status_code, 403)
+            self.assertEqual(client.delete(BASE + "/admin/attendance/1").status_code, 403)
             connect.return_value.__enter__.return_value.execute.return_value.fetchone.return_value = None
             self.assertEqual(client.get(BASE + "/auth/me").status_code, 401)
 
@@ -95,12 +98,28 @@ class AccountUnitTests(unittest.TestCase):
             self.assertEqual(client.get(BASE+"/admin/attendance?date=2026-12-27").status_code,403)
             execute.return_value.fetchone.return_value = {**row,"role":"admin","student_id":None}
             self.assertEqual(client.get(BASE+"/me/attendance?date=2026-12-27").status_code,403)
-            execute.return_value.fetchall.return_value = [{"recorded_at":datetime(2026,12,26,16,tzinfo=timezone.utc),"nim":"TEST-7","name":"Synthetic"}]*26
+            execute.return_value.fetchall.return_value = [{"attendance_id":str(i+1),"recorded_at":datetime(2026,12,26,16,tzinfo=timezone.utc),"nim":"TEST-7","name":"Synthetic"} for i in range(26)]
             response = client.get(BASE+"/admin/attendance?date=2026-12-27&offset=25")
             self.assertEqual(response.status_code,200)
             self.assertEqual(execute.call_args.args[1],(date(2026,12,27),date(2026,12,27),25))
             self.assertEqual(len(response.json()["items"]),25)
             self.assertTrue(response.json()["has_more"])
+            self.assertEqual(response.json()["items"][0]["attendance_id"], "1")
+
+    def test_delete_attendance_admin_only_and_missing_row(self):
+        db = MagicMock()
+        execute = db.return_value.__enter__.return_value.execute
+        admin = {"id": 1, "role": "admin", "student_id": None, "username": "operator", "name": None, "nim": None}
+        app = FastAPI()
+        app.include_router(make_router(db))
+        with TestClient(app, base_url="https://localhost", headers=HEADERS, cookies={COOKIE:token()}) as client:
+            execute.return_value.fetchone.side_effect = [admin, {"id": 7}, admin, None]
+            path = BASE + "/admin/attendance/7"
+            response = client.delete(path)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {"ok": True})
+            self.assertEqual(execute.call_args.args, ("DELETE FROM attendance WHERE id=%s RETURNING id", (7,)))
+            self.assertEqual(client.delete(path).status_code, 404)
 
     def test_hash_rate_is_bounded(self):
         db = MagicMock()
@@ -301,3 +320,26 @@ class AccountPostgresTests(unittest.TestCase):
         self.assertEqual((len(first["items"]),first["has_more"]),(25,True))
         self.assertEqual((len(second["items"]),second["has_more"]),(1,False))
         self.assertFalse({r["nim"] for r in first["items"]}&{r["nim"] for r in second["items"]})
+
+    def test_delete_one_attendance_preserves_student_and_other_days(self):
+        other = self.db.execute("INSERT INTO students(nim,name) VALUES ('TEST-2','Other') RETURNING id").fetchone()[0]
+        self.db.execute("""INSERT INTO attendance(student_id,recorded_at,confidence) VALUES
+            (%s,'2026-12-27 00:00:00+00',0.9), (%s,'2026-12-28 00:00:00+00',0.9),
+            (%s,'2026-12-27 00:00:00+00',0.9)""", (self.student,self.student,other))
+        owner = self.client()
+        self.assertEqual(owner.post(BASE+"/auth/activate",json={"token":self.invitation(),"password":self.password}).status_code,200)
+        self.assertEqual(self.sign_in(owner,"student","TEST-1",self.password).status_code,200)
+        params = {"date":"2026-12-27"}
+        history = self.admin.get(BASE+"/admin/attendance",params=params).json()["items"]
+        target = next(row for row in history if row["nim"] == "TEST-1")
+        path = BASE + "/admin/attendance/" + target["attendance_id"]
+        self.assertEqual(owner.delete(path).status_code,403)
+        self.assertEqual(self.client().delete(path).status_code,401)
+        self.assertEqual(self.admin.delete(path).status_code,200)
+        self.assertEqual(self.admin.delete(path).status_code,404)
+        self.assertEqual(owner.get(BASE+"/me/attendance",params=params).json()["items"],[])
+        self.assertEqual(len(owner.get(BASE+"/me/attendance",params={"date":"2026-12-28"}).json()["items"]),1)
+        self.assertEqual([r["nim"] for r in self.admin.get(BASE+"/admin/attendance",params=params).json()["items"]],["TEST-2"])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM students").fetchone()[0],2)
+        self.db.execute("INSERT INTO attendance(student_id,recorded_at,confidence) VALUES (%s,'2026-12-27 00:00:00+00',0.9)", (self.student,))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM attendance").fetchone()[0],3)

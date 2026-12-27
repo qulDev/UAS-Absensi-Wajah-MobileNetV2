@@ -18,6 +18,7 @@ import {
   isRecognitionStatus,
   isScanResult,
   isScanSession,
+  nextScanDelay,
   scanStatusLabels,
   sendFrameRequest,
   type RecognitionStatus,
@@ -176,12 +177,11 @@ export default function LiveAttendance() {
         };
         setSessionLog((prev) => [entry, ...prev].slice(0, 12));
       }
-      const delay =
-        raw.status === "hadir" || raw.status === "sudah_absen"
-          ? 2800
-          : raw.status === "belum_stabil"
-            ? 400
-            : 1000;
+      const delay = nextScanDelay(raw.status);
+      if (delay === null) {
+        await stopScan(false);
+        return;
+      }
       timerRef.current = window.setTimeout(() => {
         void scanLoop();
       }, delay);
@@ -251,6 +251,7 @@ export default function LiveAttendance() {
   const threshold = session?.threshold ?? statusInfo?.threshold ?? null;
   const detector = session?.detector ?? statusInfo?.detector ?? null;
   const modelReady = session?.ready ?? statusInfo?.ready ?? false;
+  const completed = result !== null && nextScanDelay(result.status) === null;
 
   const tone =
     result?.status === "hadir"
@@ -300,7 +301,7 @@ export default function LiveAttendance() {
             {!running && <CameraOff className="camera-placeholder" aria-hidden="true" size={38} strokeWidth={1.4} />}
             <div className="camera-state" role="status">
               <span className={running ? "on" : ""} />
-              {running ? "Memindai live" : starting ? "Menyiapkan kamera…" : "Kamera nonaktif"}
+              {running ? "Memindai live" : starting ? "Menyiapkan kamera…" : completed ? "Pemindaian selesai" : "Kamera nonaktif"}
             </div>
           </div>
 
@@ -359,7 +360,7 @@ export default function LiveAttendance() {
             onClick={() => (running ? void stopScan(false) : void startScan())}
           >
             {running ? <CameraOff size={19} aria-hidden="true" /> : <Camera size={19} aria-hidden="true" />}
-            {running ? "Hentikan pemindaian" : starting ? "Menghubungkan…" : "Mulai pemindaian live"}
+            {running ? "Hentikan pemindaian" : starting ? "Menghubungkan…" : completed ? "Mulai absen berikutnya" : "Mulai pemindaian live"}
           </button>
 
           {error && (

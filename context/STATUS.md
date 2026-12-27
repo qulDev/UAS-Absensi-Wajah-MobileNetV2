@@ -1,8 +1,20 @@
 # Status proyek
 
-Diperbarui pada 27 Desember 2026 (WITA).
+Diperbarui pada 28 Desember 2026 (WITA).
 
 ## Prioritas saat ini
+
+### Materi presentasi UAS-08 (parsial)
+
+**28 Desember 2026 WITA | Codex (programmer) | UAS-08.** Deck presentasi privat 18 slide disusun dari judul proposal, daftar anggota terbaru, ringkasan agregat DL R1 FINAL, arsitektur aplikasi, pengujian UAS-19 dan panduan VPS, disertai catatan presenter dan skenario demo. Hasil Kaggle dibedakan dari uji kamera peserta terbatas; deployment awal dilaporkan berhasil oleh pengguna, sedangkan revisi lokal 28 Desember belum tercatat di-deploy. Deck tersimpan di ChatGPT dan dapat diekspor ke PowerPoint; slide dirender serta ditinjau. Tidak menyertakan foto, NIM, embedding, bobot, data kehadiran atau rahasia. UAS-08 tetap terblokir untuk evaluasi akhir lengkap; pengguna perlu meninjau materi dan mencoba demo sebelum presentasi. Tidak ada perubahan kode aplikasi, commit, push atau deploy.
+
+### Penghapusan catatan riwayat UAS-19
+
+**28 Desember 2026 WITA | Codex (programmer), pengguna (uji VPS) | UAS-19.** Admin dapat menghapus tepat satu catatan absensi melalui tombol Hapus dengan konfirmasi. API menggunakan ID baris `attendance`, memerlukan sesi admin dan header aksi, serta mengembalikan 404 bila catatan sudah tidak ada. Data mahasiswa, profil wajah, akun dan catatan lain tidak diubah; penghapusan catatan hari ini memungkinkan absensi ulang. Backend 123 tes (93 lulus, 30 skip PostgreSQL), termasuk uji otorisasi dan penghapusan berbasis ID tanpa DB; skenario integrasi PostgreSQL ditambahkan tetapi `test-postgres.ps1` terblokir izin Docker. Frontend 29/29 tes Bun, typecheck dan build lulus. Visual desktop/HP dan PostgreSQL nyata masih perlu diuji. Git lokal menolak penulisan branch; belum commit/push/deploy. Publikasikan hanya perubahan terkait atas izin pengguna, build ulang backend dan frontend; tidak perlu migrasi skema, perubahan threshold, model atau Nginx.
+
+### Perbaikan loop absensi UAS-19
+
+**28 Desember 2026 WITA | Codex (programmer), pengguna (uji VPS) | UAS-19.** Pengguna melaporkan deployment awal berhasil, tetapi kiosk meneruskan scan setelah berhasil sehingga hasil `hadir` tertimpa `sudah_absen`. Frontend kiosk dan admin kini menghentikan sesi, timer dan semua track kamera pada kedua hasil akhir, mempertahankan hasil terakhir dan menampilkan tombol Mulai absen berikutnya. Status sementara tetap dipindai seperti sebelumnya. Tes regresi keputusan penjadwalan mencakup semua enam status; 29/29 tes Bun, typecheck dan build Next.js lulus. Uji kamera/visual desktop dan HP pada revisi ini belum dilakukan. Backend, database, model, threshold dan deployment tidak diubah. Git lokal menolak penulisan branch, file kerja dipertahankan; belum commit/push/deploy revisi ini. Langkah berikutnya publikasikan hanya perubahan terkait atas izin pengguna, deploy frontend dan uji kamera fisik.
 
 ### Publikasi branch demo UAS-19
 

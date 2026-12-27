@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarDays, Download, RefreshCw } from "lucide-react";
+import { CalendarDays, Download, RefreshCw, Trash2 } from "lucide-react";
 import {
   accountRequest,
   AccountError,
@@ -22,6 +22,8 @@ export default function History({ role }: { role: Role }) {
   const [data, setData] = useState<AccountHistory | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
   const request = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
@@ -85,6 +87,7 @@ export default function History({ role }: { role: Role }) {
 
   function choose(day: string) {
     if (day && day !== date) {
+      setNotice("");
       request.current?.abort();
       setData(null);
       setLoading(true);
@@ -94,6 +97,7 @@ export default function History({ role }: { role: Role }) {
   }
 
   function page(next: number) {
+    setNotice("");
     request.current?.abort();
     setData(null);
     setLoading(true);
@@ -112,6 +116,26 @@ export default function History({ role }: { role: Role }) {
     URL.revokeObjectURL(url);
   }
 
+  async function removeAttendance(row: AdminHistoryEntry) {
+    if (role !== "admin" || deleting !== null) return;
+    if (!window.confirm(`Hapus kehadiran ${row.name} pada ${date} (WITA)? Jika hari ini, mahasiswa dapat absen kembali.`)) return;
+    setDeleting(row.attendance_id);
+    setError("");
+    setNotice("");
+    try {
+      await accountRequest(`admin/attendance/${row.attendance_id}`, undefined, undefined, "DELETE");
+      if (offset > 0 && data?.items.length === 1) page(Math.max(0, offset - 25));
+      else await load();
+      setNotice("Catatan kehadiran berhasil dihapus.");
+    } catch (cause) {
+      if (cause instanceof AccountError && cause.status === 401) window.location.replace("/masuk");
+      else if (cause instanceof AccountError && cause.status === 404) setError("Catatan tidak ditemukan. Perbarui riwayat.");
+      else setError(errorMessage(cause));
+    } finally {
+      setDeleting(null);
+    }
+  }
+
   return (
     <section className="account-dashboard">
       <div className="account-dashboard-head">
@@ -124,7 +148,7 @@ export default function History({ role }: { role: Role }) {
           </p>
         </div>
         {role === "admin" && data && data.items.length > 0 && (
-          <button type="button" className="account-primary" onClick={exportCsv}>
+          <button type="button" className="account-primary" disabled={deleting !== null} onClick={exportCsv}>
             <Download size={16} aria-hidden="true" /> Ekspor CSV
           </button>
         )}
@@ -133,17 +157,18 @@ export default function History({ role }: { role: Role }) {
       <div className="history-filter">
         <label>
           <CalendarDays size={18} aria-hidden="true" /> Tanggal WITA
-          <input type="date" value={date} onChange={(e) => choose(e.target.value)} />
+          <input type="date" value={date} disabled={deleting !== null} onChange={(e) => choose(e.target.value)} />
         </label>
-        <button onClick={() => choose(witaDate())} disabled={date === witaDate()}>
+        <button onClick={() => choose(witaDate())} disabled={date === witaDate() || deleting !== null}>
           Hari ini
         </button>
-        <button disabled={loading} onClick={() => void load()}>
+        <button disabled={loading || deleting !== null} onClick={() => void load()}>
           <RefreshCw size={17} aria-hidden="true" /> Perbarui
         </button>
       </div>
 
       {loading && <p role="status">Memuat riwayat…</p>}
+      {notice && <p role="status" className="account-notice">{notice}</p>}
       {error && (
         <div role="alert" className="account-error">
           {error} <button onClick={() => void load()}>Coba lagi</button>
@@ -165,11 +190,12 @@ export default function History({ role }: { role: Role }) {
                   <th scope="col">Waktu WITA</th>
                   <th scope="col">Skor Cosine</th>
                   <th scope="col">Status</th>
+                  <th scope="col">Tindakan</th>
                 </tr>
               </thead>
               <tbody>
                 {(data.items as AdminHistoryEntry[]).map((row) => (
-                  <tr key={row.nim + row.recorded_at}>
+                  <tr key={row.attendance_id}>
                     <td>
                       <strong>{row.name}</strong>
                       <span>{row.nim}</span>
@@ -178,6 +204,11 @@ export default function History({ role }: { role: Role }) {
                     <td>{typeof row.confidence === "number" ? row.confidence.toFixed(4) : "—"}</td>
                     <td>
                       <span className="history-present">Hadir</span>
+                    </td>
+                    <td>
+                      <button type="button" className="history-delete" disabled={deleting !== null} onClick={() => void removeAttendance(row)} aria-label={`Hapus absensi ${row.name}`}>
+                        <Trash2 size={15} aria-hidden="true" /> {deleting === row.attendance_id ? "Menghapus…" : "Hapus"}
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -196,10 +227,10 @@ export default function History({ role }: { role: Role }) {
 
       {role === "admin" && data && (
         <div className="student-actions">
-          <button disabled={offset === 0} onClick={() => page(Math.max(0, offset - 25))}>
+          <button disabled={offset === 0 || deleting !== null} onClick={() => page(Math.max(0, offset - 25))}>
             Sebelumnya
           </button>
-          <button disabled={!data.has_more} onClick={() => page(offset + 25)}>
+          <button disabled={!data.has_more || deleting !== null} onClick={() => page(offset + 25)}>
             Berikutnya
           </button>
         </div>

@@ -200,13 +200,22 @@ def make_router(connect=open_database, mobile_demo=False, recognition=False, eng
         response.headers["Cache-Control"] = "no-store"
         with connect() as db:
             rows = db.execute("""
-                SELECT s.name, s.nim, a.recorded_at, a.confidence FROM attendance a
+                SELECT a.id::text AS attendance_id, s.name, s.nim, a.recorded_at, a.confidence FROM attendance a
                 JOIN students s ON s.id=a.student_id
                 WHERE a.recorded_at >= (%s::date::timestamp AT TIME ZONE 'Asia/Makassar')
                   AND a.recorded_at < ((%s::date+1)::timestamp AT TIME ZONE 'Asia/Makassar')
                 ORDER BY a.recorded_at DESC, a.id DESC LIMIT 26 OFFSET %s
             """, (day, day, offset)).fetchall()
         return {"date": day, "items": rows[:25], "has_more": len(rows) > 25}
+
+    @router.delete("/admin/attendance/{attendance_id}", dependencies=[Depends(guard), Depends(admin)])
+    def delete_attendance(response: Response, attendance_id: int = Path(gt=0, le=2**63-1)):
+        response.headers["Cache-Control"] = "no-store"
+        with connect() as db:
+            deleted = db.execute("DELETE FROM attendance WHERE id=%s RETURNING id", (attendance_id,)).fetchone()
+        if not deleted:
+            raise HTTPException(404, "Catatan kehadiran tidak ditemukan.")
+        return {"ok": True}
 
     @router.get("/me/attendance")
     def personal_attendance(response: Response, row=Depends(current), day=Depends(attendance_day)):
