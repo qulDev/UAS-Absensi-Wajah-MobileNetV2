@@ -6,6 +6,10 @@ Tujuan demo adalah mengenali satu pengguna terdaftar lewat kamera laptop, menola
 
 ## Keputusan aktif: Demo live kerja kelompok (Laptop + VPS) dengan MobileNetV2 FINAL
 
+**28 Desember 2026 WITA | UAS-19.** Admin boleh mengoreksi riwayat dengan menghapus satu catatan kehadiran setelah konfirmasi. Akses mahasiswa tetap baca saja; data mahasiswa, akun, profil wajah dan catatan hari lain dipertahankan. Jika catatan hari ini dihapus, mahasiswa dapat absen kembali sesuai aturan unik harian.
+
+**28 Desember 2026 WITA | UAS-19.** Atas hasil uji kiosk di VPS, satu kali mulai pemindaian hanya boleh menghasilkan satu hasil akhir (`hadir` atau `sudah_absen`); hentikan kamera/sesi otomatis, pertahankan hasil di layar, dan peserta berikutnya memulai pemindaian manual. Berlaku juga pada pemindaian admin, tanpa perubahan model, threshold, atau aturan database.
+
 **27 Desember 2026 WITA | UAS-19.** Menjelang presentasi, pengguna membatasi perbaikan kode pada dua temuan review: akun mahasiswa berstatus `disabled` harus dikecualikan dari absensi admin dan kiosk; registrasi admin harus melewati satu frame verifikasi terpisah dengan ambang yang sudah berlaku sebelum menyimpan/mengganti profil. Pertahankan kiosk tanpa login (termasuk mahasiswa tanpa akun), threshold, detector, konfigurasi deploy dan perilaku lain. Pemeriksaan fisik dan PostgreSQL terisolasi tetap diperlukan; ini bukan klaim validasi model atau liveness.
 
 **Keputusan terbaru 27 Desember 2026 WITA:** pengguna menyetujui [rencana percepatan demo kerja kelompok](../README.md) untuk menyelesaikan sistem absensi wajah berbasis kamera secara live di laptop dan VPS (`uas.mrizqullah.my.id`), dengan tetap mempertahankan tiga bobot asli **MobileNetV2 Keras `FINAL_ENS_SEED_TTA`** (ekstraktor fitur Dense 512, tanpa training ulang).
@@ -294,6 +298,10 @@ Protokol berikut merupakan referensi tim ML. Dataset, training dan eksperimen ta
 - **Laporan.** Tim ML menyediakan hasil evaluasi model peserta pada split uji pribadi yang dikunci dan hasil pembanding sesuai rancangan akademik tim. Laporkan jumlah identitas dan foto, accuracy, macro F1, confusion matrix, FAR, FRR, kegagalan deteksi dan latensi pada perangkat yang disebutkan. Jelaskan penyebut tiap metrik dan keterbatasan jumlah relawan. Pisahkan grafik validasi Kaggle dari hasil akhir absensi. Programmer menyertakan bukti pengujian aplikasi dan langkah reproduksi dan periksa [batas publikasi](GITHUB.md). Deployment VPS opsional dan memerlukan persetujuan.
 
 ## Riwayat keputusan
+
+- 28 Desember 2026 WITA: UAS-19, tambahkan penghapusan satu catatan absensi oleh admin pada riwayat, tanpa mengubah skema atau menghapus data mahasiswa/profil wajah.
+
+- 28 Desember 2026 WITA: UAS-19, hentikan pemindaian otomatis setelah `hadir` atau `sudah_absen` pada kiosk dan admin agar hasil tidak tertimpa oleh pemindaian ulang. Peserta berikutnya memulai sesi baru secara manual.
 
 - 27 Desember 2026 WITA: UAS-19, pengguna membatasi hotfix menjelang presentasi pada penolakan akun nonaktif dan verifikasi tambahan sebelum penyimpanan profil. Pengaturan model, batas ambang, kiosk serta deployment tidak diubah.
 

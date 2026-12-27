@@ -32,7 +32,7 @@ export function isDashboard(value: unknown): value is DashboardData {
 }
 export function validToken(value: string) { return /^[A-Za-z0-9_-]{43}$/.test(value); }
 
-export async function accountRequest(path: string, body?: object, signal?: AbortSignal, method?: "PATCH"): Promise<unknown> {
+export async function accountRequest(path: string, body?: object, signal?: AbortSignal, method?: "PATCH" | "DELETE"): Promise<unknown> {
   const timeout = AbortSignal.timeout(10000);
   const response = await fetch("/api/v1/" + path, {
     method: method ?? (body === undefined ? "GET" : "POST"),
@@ -59,7 +59,7 @@ export function errorMessage(error: unknown) {
 }
 
 export type HistoryEntry = { recorded_at: string };
-export type AdminHistoryEntry = HistoryEntry & { name: string; nim: string; confidence?: number };
+export type AdminHistoryEntry = HistoryEntry & { attendance_id: string; name: string; nim: string; confidence?: number };
 export type AccountHistory = { date: string; items: HistoryEntry[]; has_more?: boolean };
 export function witaDate(value = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Makassar",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(value);
@@ -77,7 +77,8 @@ export function isAccountHistory(value: unknown, role: Role, date: string): valu
         !Number.isFinite(Date.parse(entry.recorded_at)) || witaDate(new Date(entry.recorded_at)) !== date) return false;
     if (role === "admin") {
       const confOk = entry.confidence === undefined || (typeof entry.confidence === "number" && Number.isFinite(entry.confidence));
-      return typeof entry.name === "string" && typeof entry.nim === "string" && confOk;
+      return typeof entry.attendance_id === "string" && /^[1-9]\d{0,18}$/.test(entry.attendance_id) &&
+        typeof entry.name === "string" && typeof entry.nim === "string" && confOk;
     }
     return Object.keys(entry).length === 1;
   });

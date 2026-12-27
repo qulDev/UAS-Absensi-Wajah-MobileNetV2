@@ -79,6 +79,7 @@
 .history-table td:first-child>span{display:block;color:var(--muted);font-size:.875rem}
 .history-table tbody tr:last-child td{border-bottom:0}
 .history-present{color:#285b42;font-weight:650}
+.history-delete{color:#a22626;white-space:nowrap}
 .history-personal{align-items:center;justify-content:space-between;border-left:3px solid #48725a}
 .history-personal>strong{font-variant-numeric:tabular-nums;font-size:clamp(1.4rem,4vw,2.5rem)}
 @media(max-width:520px){.history-table :is(th,td){padding:.75rem .5rem;font-size:.875rem}.history-table :is(th,td):nth-child(2){white-space:nowrap}.history-filter label{width:100%}}

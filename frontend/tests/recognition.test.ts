@@ -10,9 +10,18 @@ import {
   isRecognitionStatus,
   isScanResult,
   isScanSession,
+  nextScanDelay,
 } from "../src/app/(accounts)/recognition-client";
 
 describe("recognition feature gate and validators", () => {
+  test("hasil akhir menghentikan pemindaian; hasil sementara tetap dipindai", () => {
+    expect(nextScanDelay("hadir")).toBeNull();
+    expect(nextScanDelay("sudah_absen")).toBeNull();
+    expect(nextScanDelay("belum_stabil")).toBe(400);
+    expect(nextScanDelay("tanpa_wajah")).toBe(1000);
+    expect(nextScanDelay("banyak_wajah")).toBe(1000);
+    expect(nextScanDelay("tidak_dikenali")).toBe(1000);
+  });
   test("recognitionEnabled requires ACCOUNTS_ENABLED=1 and RECOGNITION_ENABLED=1 on local and server", () => {
     const prevAcc = process.env.ACCOUNTS_ENABLED;
     const prevRec = process.env.RECOGNITION_ENABLED;
