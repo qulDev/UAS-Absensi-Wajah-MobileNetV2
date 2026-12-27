@@ -1,5 +1,27 @@
 # Registrasi wajah sebelum absensi
 
+## Registrasi kamera oleh admin (UAS-19)
+
+Setelah jumlah sampel terpenuhi, profil belum disimpan. Admin mengambil frame baru secara manual lewat tombol **Verifikasi wajah**. Server menolak frame yang sama persis dengan sampel, tanpa wajah, wajah ganda atau wajah yang tidak cocok dengan centroid berdasarkan threshold yang sudah berlaku. Jika gagal, coba lagi atau batalkan; profil lama tidak diganti. Verifikasi berhasil baru menyimpan profil, tanpa menulis kehadiran. Alur ini menguji konsistensi sampel, bukan identitas dari dokumen maupun liveness.
+
+## Pendaftaran dari HP
+
+**UAS-15D, implementasi lokal 27 Desember 2026.** Alur akun contoh tersedia di `/mahasiswa/registrasi-wajah` dan `/admin/registrasi-wajah`. Aktif hanya bila `ACCOUNTS_ENABLED=1`, `MOBILE_ENROLLMENT_DEMO=1` dan `APP_ENV` bukan server. Admin memilih akun mahasiswa aktif dengan NIM awalan TEST- (identitas rekaan). Undangan wajah terpisah dari aktivasi akun, 24 jam, sekali pakai, terikat akun; tautan memakai fragmen dan dihapus dari URL sesudah dibaca. Mahasiswa harus sudah masuk atau membuka ulang tautan asli setelah login. Status dan ID proses berasal dari server.
+
+- `GET /api/v1/me/face-enrollment` membaca status pemilik. POST pada akhiran `/redeem`, `/consent`, `/sample`, `/verify`, `/cancel` mengubah proses; semua mutasi memerlukan header X-UAS-Action. Selain redeem, kirim enrollment_id dari server. Persetujuan versi mobile-demo-v1, 20 sampel manual sintetis, lima posisi dan maksimal tiga verifikasi contoh. Sampel dan verifikasi memakai UUID permintaan yang sama untuk pengiriman ulang. Progres berasal dari PostgreSQL. Undangan digunakan pada akun pemilik, sesi 15 menit, tinjauan 24 jam.
+- `GET /api/v1/admin/face-enrollments` membaca akun contoh aktif dan statusnya dengan pencarian dan paginasi. POST `/api/v1/admin/face-enrollments/{account_id}/invite` membuat undangan, POST pada akhiran `/decision` memeriksa ID proses dan konfirmasi tinjauan. Status disetujui_demo tidak mengaktifkan profil wajah. Pembatalan dan penolakan tidak menulis kehadiran.
+- [005_mobile_enrollment_demo.sql](../backend/sql/005_mobile_enrollment_demo.sql) menyimpan satu proses contoh per akun, digest token, status, persetujuan simulasi dan UUID aksi saja. Aksi perubahan mengunci baris akun sebelum membaca/menulis proses. Tidak ada gambar, skor, embedding atau profil yang dipakai untuk inferensi. Tidak ada penulisan ke attendance atau demo_attendance. Terapkan migrasi pada volume lokal lama sesuai [README](../README.md#registrasi-wajah-hp-simulasi-uas-15d).
+- Kamera tiruan tidak memakai getUserMedia. Pratinjau fisik terpisah di halaman utama dengan pilihan kamera depan/default dan belakang, tombol buka/tutup, penghentian track ketika diganti atau tab ditutup/disembunyikan. Pengujian dengan HP melalui HTTPS diperlukan sebelum fitur nyata.
+
+Ikuti [tahapan mobile](PLAN.md#registrasi-lewat-hp). Alur baru memakai akun mahasiswa dan undangan wajah terikat pemilik. Usulan rute aplikasi memakai awalan /api/v1 dan sesi akun. Pertahankan pemisahan dari /register dan seluruh API simulasi lokal.
+
+1. Admin memastikan identitas mahasiswa sebelum membagikan tautan privat. Mahasiswa masuk di HP. Jangan simpan token dalam log atau parameter query.
+2. Jelaskan tujuan, data yang dikirim ke server, masa simpan, cara membatalkan dan mencabut izin. Minta persetujuan terpisah sebelum menyalakan kamera. Tawarkan jalur manual kepada admin bila registrasi gagal atau ditolak.
+3. Setelah izin, pilih kamera depan secara bawaan dan sediakan pilihan kamera belakang. Tampilkan pratinjau lokal, panduan posisi dan tombol ambil. Hanya kirim satu sampel per tindakan manual saat mode nyata telah diizinkan. Jangan menyimpan foto mentah secara permanen. Jangan merekam video.
+4. Jika koneksi putus, baca ulang progres dari server. Kirim ulang tindakan yang sama dengan ID permintaan yang sama. Saat tab disembunyikan, kamera diganti, sesi dibatalkan atau halaman ditutup, hentikan semua track. Minta tindakan pengguna untuk membuka kamera kembali.
+5. Sampel verifikasi terpisah memeriksa konsistensi pemilik referensi. Admin memeriksa kesesuaian identitas melalui prosedur tim sebelum aktivasi. Sampel tambahan saja tidak membuktikan kepemilikan akun atau keaslian wajah.
+
+
 **Rancangan 26 Desember 2026 WITA · UAS-15.** [Coba prototipe interaktif](../docs/registrasi-wajah.html) di browser. Semua tombol menyimulasikan alur secara lokal. Prototipe tidak meminta kamera, identitas atau akses jaringan. Pergantian peran di dalam demo hanya untuk meninjau desain. Implementasi aplikasi untuk simulasi dijelaskan di bawah. Tabel biometrik dan aktivasi nyata tetap usulan.
 
 ## Implementasi lokal
@@ -29,7 +51,7 @@ Bagian berikut merinci rancangan untuk tahap nyata. Jumlah sampel dan batas wakt
 
 ### Usulan pengambilan
 
-Mulai dengan empat sampel per posisi untuk lima posisi berurutan, yaitu depan, sedikit kiri, sedikit kanan, sedikit ke atas dan sedikit ke bawah. Target 20 sampel dan satu verifikasi tambahan adalah usulan desain. Tim ML menentukan jumlah, variasi, ambang dan batas percobaan berdasarkan validasi. Hitungan tombol tidak membuktikan pose atau keaslian wajah. Jangan mengklaim tahan pemalsuan. Data registrasi tidak otomatis menjadi dataset training, validasi atau uji.
+Mulai dengan empat sampel per posisi untuk lima posisi berurutan, yaitu depan, sedikit kiri, sedikit kanan, sedikit ke atas dan sedikit ke bawah. Target 20 sampel dan satu verifikasi tambahan adalah usulan desain. Programmer bersama pengguna menentukan jumlah, variasi, ambang dan batas percobaan berdasarkan validasi. Hitungan tombol tidak membuktikan pose atau keaslian wajah. Jangan mengklaim tahan pemalsuan. Data registrasi tidak otomatis menjadi dataset training, validasi atau uji.
 
 Pada HP letakkan bingkai di atas panduan dan tombol. Pada desktop gunakan dua kolom. Berikan petunjuk teks selain warna, status yang terbaca pembaca layar dan gerakan minimal. Saat izin ditolak atau kamera terputus, tawarkan **Coba lagi** dan **Batalkan**. Saat tab disembunyikan, sesi berakhir atau halaman ditutup, hentikan track dan abaikan respons terlambat. Batasi satu unggahan aktif. Jika jaringan putus, baca kembali progres dari server sebelum mengulang.
 
@@ -68,7 +90,7 @@ Simpan kunci terpisah dari database dan repositori. Referensi menunggu persetuju
 
 ## Syarat penggunaan model
 
-Paket DL FINAL yang dipilih masih berupa classifier 31 kelas Kaggle. Programmer tidak melatih ulang dan tidak mengubah bobot. Tim ML perlu memvalidasi ekstraksi embedding, metode agregasi lintas sampel dan anggota ensemble, pencocokan satu lawan satu saat verifikasi, pencarian satu lawan banyak saat absensi, serta penolakan wajah asing. Jangan menggabungkan vektor antaranggota tanpa metode yang tervalidasi. Nilai ambang 0,0 dari laporan Kaggle tidak digunakan untuk aktivasi.
+Paket DL FINAL yang dipilih masih berupa classifier 31 kelas Kaggle. Programmer tidak melatih ulang dan tidak mengubah bobot. Programmer bersama pengguna perlu memvalidasi ekstraksi embedding, metode agregasi lintas sampel dan anggota ensemble, pencocokan satu lawan satu saat verifikasi, pencarian satu lawan banyak saat absensi, serta penolakan wajah asing. Jangan menggabungkan vektor antaranggota tanpa metode yang tervalidasi. Nilai ambang 0,0 dari laporan Kaggle tidak digunakan untuk aktivasi.
 
 UAS-13A memeriksa kompatibilitas runtime CPU. UAS-13B menyerahkan metode tervalidasi, ambang dan hasil FAR/FRR. Jika tidak tersedia, batasi aplikasi ke simulasi dengan data sintetis. Jangan mengambil atau menyimpan biometrik sungguhan dalam simulasi.
 

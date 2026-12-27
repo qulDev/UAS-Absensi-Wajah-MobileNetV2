@@ -15,6 +15,10 @@ Notebook Colab lokal `fad_Praktikum_Absensi_MobileNetV2_Clean_(1).ipynb` masih m
 
 Untuk simulasi absensi, bagikan hanya kode, skema dan hasil uji agregat. Jangan unggah riwayat individu atau dump demo_attendance. Untuk [registrasi](REGISTRASI.md), jangan unggah tautan undangan, token, sesi, data persetujuan atau keputusan individual, referensi wajah maupun kunci enkripsi. Gunakan identitas sintetis dalam prototipe dan tes.
 
+Untuk UAS-15D, jangan unggah isi tabel mobile_enrollment_demo, tautan undangan atau tangkapan layar yang memuat token. Migrasi 005, kode dan hasil tes agregat dapat dibagikan setelah diperiksa.
+
+Evaluator UAS-13B menyimpan kunci evaluasi dan laporan agregat lokal di machine-learning/results/pilot-r1/ (diabaikan Git). Jangan unggah kunci, fingerprint koleksi, kode peserta, foto, skor per foto atau referensi. Hanya ringkasan agregat yang ditinjau boleh dipindah ke laporan tim.
+
 ## Sebelum commit dan publikasi
 
 Simpan seluruh isi `/etc/nginx/uas/` di VPS. Jangan unggah kunci Origin CA, file htpasswd atau arsip deploy. Hanya [template Nginx host](../infrastructure/nginx/uas.mrizqullah.my.id.conf) tanpa nilai rahasia yang dibagikan untuk konfigurasi domain.
