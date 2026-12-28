@@ -273,6 +273,20 @@ def make_router(connect=open_database, mobile_demo=False, recognition=False, eng
         db.execute("DELETE FROM account_sessions WHERE account_id=%s", (account_id,))
         db.execute("DELETE FROM account_tokens WHERE account_id=%s", (account_id,))
 
+    @router.delete("/admin/students/{student_id}", dependencies=[Depends(guard), Depends(admin)])
+    def delete_student(response: Response, student_id: int = Path(gt=0, le=2**63-1)):
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            with connect() as db:
+                lock_student(db, student_id)
+                db.execute("DELETE FROM attendance WHERE student_id=%s", (student_id,))
+                # FK cascade mencabut sesi/token akun dan menghapus face_profiles milik mahasiswa.
+                db.execute("DELETE FROM accounts WHERE student_id=%s AND role='student'", (student_id,))
+                db.execute("DELETE FROM students WHERE id=%s", (student_id,))
+        except psycopg.errors.ForeignKeyViolation:
+            raise HTTPException(409, "Mahasiswa masih terkait data lain. Penghapusan dibatalkan.") from None
+        return {"ok": True}
+
     @router.patch("/admin/students/{student_id}", dependencies=[Depends(guard), Depends(admin)])
     def edit_student(data: StudentInput, student_id: int = Path(gt=0, le=2**63-1)):
         try:

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, Copy, Search, UserPlus } from "lucide-react";
+import { Camera, CheckCircle2, Copy, Search, Trash2, UserPlus } from "lucide-react";
 import { accountRequest, AccountError, errorMessage, validToken } from "../../client";
 import { isProfileList, type ProfileItem } from "../../recognition-client";
 
@@ -128,7 +128,7 @@ export default function StudentsManager({ recognition = false }: { recognition?:
     };
   }, [load]);
 
-  async function mutate(action: () => Promise<unknown>, message: string, purpose?: "activate" | "reset") {
+  async function mutate(action: () => Promise<unknown>, message: string, purpose?: "activate" | "reset", previousPage = false) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
@@ -153,13 +153,33 @@ export default function StudentsManager({ recognition = false }: { recognition?:
       setNotice(message);
       setFormOpen(false);
       setEditing(null);
-      await load();
+      if (previousPage) setOffset(Math.max(0, offset - 25));
+      else await load();
     } catch (cause) {
       handleError(cause);
     } finally {
       pending.current = false;
       setBusy(false);
     }
+  }
+
+  function removeStudent(row: Student) {
+    if (!window.confirm(
+      `Hapus permanen ${row.name} (NIM ${row.nim})?\n\nAkun, profil wajah, dan seluruh riwayat absensinya ikut terhapus. Tindakan ini tidak dapat dibatalkan.`,
+    )) return;
+    void mutate(async () => {
+      try {
+        return await accountRequest(`admin/students/${row.student_id}`, undefined, undefined, "DELETE");
+      } catch (cause) {
+        if (cause instanceof AccountError && cause.status === 404) {
+          throw new AccountError(404, "Mahasiswa tidak ditemukan. Muat ulang daftar.");
+        }
+        if (cause instanceof AccountError && cause.status === 409) {
+          throw new AccountError(409, "Mahasiswa masih terkait data lain. Tidak ada data yang dihapus.");
+        }
+        throw cause;
+      }
+    }, "Mahasiswa berhasil dihapus.", undefined, offset > 0 && rows.length === 1 && !more);
   }
 
   const disabled = busy || loading;
@@ -412,6 +432,15 @@ export default function StudentsManager({ recognition = false }: { recognition?:
                             Nonaktifkan
                           </button>
                         )}
+                        <button
+                          type="button"
+                          className="student-delete"
+                          disabled={disabled}
+                          aria-label={`Hapus mahasiswa ${row.name}`}
+                          onClick={() => removeStudent(row)}
+                        >
+                          <Trash2 size={15} aria-hidden="true" /> Hapus
+                        </button>
                       </div>
                     </td>
                   </tr>

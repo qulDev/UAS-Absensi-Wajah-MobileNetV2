@@ -12,6 +12,8 @@ Pertahankan detektor lama dan pipeline training/reproduksi historis. Verifikasi 
 
 ## Alur live demo kelompok (UAS-19, siap uji kamera & VPS)
 
+UAS-20 menambahkan `DELETE /api/v1/admin/students/{student_id}` dengan sesi admin dan header aksi. Satu transaksi mengunci baris mahasiswa, menghapus riwayatnya, menghapus akun mahasiswa (sesi/token ikut dihapus melalui FK) dan mahasiswa (profil wajah ikut dihapus melalui FK). Relasi lain yang menghalangi penghapusan mengakibatkan 409 dan rollback. UI menampilkan konfirmasi permanen, pesan hasil, serta memuat ulang daftar. Pemindaian yang sedang berjalan memeriksa kembali keberadaan mahasiswa sebelum menulis kehadiran; verifikasi registrasi lama tidak dapat menyimpan profil mahasiswa yang telah dihapus. Tidak memerlukan migrasi atau perubahan model.
+
 Riwayat admin mencantumkan `attendance_id` berupa string pada tiap baris. `DELETE /api/v1/admin/attendance/{attendance_id}` memerlukan sesi admin dan header aksi, menghapus tepat satu baris `attendance` berdasarkan primary key dan mengembalikan 404 bila tidak ditemukan. UI meminta konfirmasi dan memuat ulang riwayat. Riwayat mahasiswa tetap baca saja tanpa ID internal.
 
 Pada kiosk dan pemindaian admin, hasil akhir `hadir` atau `sudah_absen` menghentikan timer, stream kamera dan sesi pemindaian; hasil terakhir tetap terlihat sampai pengguna menekan **Mulai absen berikutnya**. Status sementara tetap memakai jeda pemindaian sebelumnya.

@@ -551,6 +551,15 @@ def add_recognition_routes(router, connect, admin, guard, engine: RecognitionEng
                     blob = pack_reference(reference)
                     version = config().pipeline_version
                     with connect() as db:
+                        # Mahasiswa mungkin sudah dihapus ketika verifikasi masih berlangsung.
+                        student = db.execute(
+                            "SELECT id FROM students WHERE id = %s FOR KEY SHARE", (current.student_id,)
+                        ).fetchone()
+                        if not student:
+                            current.samples.clear()
+                            current.sample_hashes.clear()
+                            enroll_sessions.pop(session_id, None)
+                            raise HTTPException(404, "Mahasiswa tidak ditemukan.")
                         db.execute(
                             """
                             INSERT INTO face_profiles

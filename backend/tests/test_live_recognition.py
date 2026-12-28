@@ -105,6 +105,36 @@ class LiveRecognitionUnitTests(unittest.TestCase):
             self.assertEqual(len(writes()), 1)
             self.assertEqual(submit("verify", (32, 32, 32)).status_code, 404)
 
+    def test_deleted_student_cannot_complete_pending_enrollment(self):
+        db = MagicMock()
+        execute = db.return_value.__enter__.return_value.execute
+        student = {"id": 2, "name": "Contoh", "nim": "TEST-02"}
+        admin_row = {"id": 1, "role": "admin", "student_id": None, "username": "adm", "name": None, "nim": None}
+        deleted = False
+
+        def query(statement, params):
+            result = MagicMock()
+            if "FROM students WHERE" in statement:
+                result.fetchone.return_value = None if deleted else student
+            else:
+                result.fetchone.return_value = admin_row
+            return result
+
+        execute.side_effect = query
+        app = FastAPI()
+        app.include_router(make_router(db, recognition=True, engine=make_fake_engine()))
+        with TestClient(app, base_url="https://localhost", headers=HEADERS, cookies={COOKIE: token()}) as client:
+            start = client.post(BASE + "/admin/face-enroll/sessions", json={"student_id": 2, "consent_accepted": True})
+            self.assertEqual(start.status_code, 200)
+            path = BASE + "/admin/face-enroll/sessions/" + start.json()["session_id"]
+            for _ in range(4):
+                self.assertEqual(client.post(path + "/frame", content=frame_bytes((30, 30, 30)), headers={"Content-Type": "image/jpeg"}).status_code, 200)
+            deleted = True
+            for _ in range(2):
+                response = client.post(path + "/verify", content=frame_bytes((32, 32, 32)), headers={"Content-Type": "image/jpeg"})
+                self.assertEqual(response.status_code, 404)
+            self.assertFalse(any("INSERT INTO face_profiles" in call.args[0] for call in execute.call_args_list))
+
     def test_disabled_after_match_cannot_record_attendance(self):
         db = MagicMock()
         connection = db.return_value.__enter__.return_value
@@ -313,6 +343,26 @@ class LiveRecognitionPostgresTests(unittest.TestCase):
                 self.assertNotIn("name", res.json())
             self.assertEqual(self.db.execute("SELECT count(*) FROM attendance").fetchone()[0], 0)
         self.assertEqual(self.db.execute("SELECT count(*) FROM face_profiles").fetchone()[0], 2)
+
+    def test_deleted_student_is_not_recognized_after_deletion(self):
+        self._enroll(self.student_a, (30, 30, 30))
+        self._enroll(self.student_b, (60, 60, 60))
+        paths = []
+        for scope in ("admin", "public"):
+            started = self.client.post(f"{BASE}/{scope}/attendance/sessions")
+            self.assertEqual(started.status_code, 200)
+            path = f"{BASE}/{scope}/attendance/sessions/{started.json()['session_id']}/scan"
+            paths.append(path)
+            for _ in range(2):
+                res = self.client.post(path, content=frame_bytes((30, 30, 30)), headers={"Content-Type": "image/jpeg"})
+                self.assertEqual(res.json()["status"], "belum_stabil")
+        self.assertEqual(self.client.delete(f"{BASE}/admin/students/{self.student_a}").status_code, 200)
+        for path in paths:
+            res = self.client.post(path, content=frame_bytes((30, 30, 30)), headers={"Content-Type": "image/jpeg"})
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()["status"], "tidak_dikenali")
+        self.assertEqual(self.db.execute("SELECT student_id FROM face_profiles").fetchall(), [(self.student_b,)])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM attendance").fetchone()[0], 0)
 
     def test_end_to_end_enroll_scan_reject_and_history(self):
         self._enroll(self.student_a, (30, 30, 30))

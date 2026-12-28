@@ -59,6 +59,8 @@
 .student-search input,.student-invite input{min-height:44px;padding:.65rem;background:white;border:1px solid var(--line);border-radius:.5rem;width:100%}
 .student-edit{padding:1.25rem;border:1px solid var(--line);border-radius:.7rem;background:white}
 .student-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.student-actions button.student-delete{color:#a22626;border-color:#dfb6b6;white-space:nowrap}
+.student-actions button.student-delete:not(:disabled):hover{background:#fbecec;border-color:#a22626}
 .student-table-wrap{overflow-x:auto;background:white;border:1px solid var(--line);border-radius:.7rem}
 .student-table{width:100%;border-collapse:collapse;text-align:left}
 .student-table td,.student-table th{padding:1rem;border-bottom:1px solid var(--line);vertical-align:middle}

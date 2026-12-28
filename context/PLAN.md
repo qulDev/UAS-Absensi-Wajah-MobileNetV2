@@ -6,6 +6,8 @@ Tujuan demo adalah mengenali satu pengguna terdaftar lewat kamera laptop, menola
 
 ## Keputusan aktif: Demo live kerja kelompok (Laptop + VPS) dengan MobileNetV2 FINAL
 
+**28 Desember 2026 WITA | UAS-20.** Pengguna meminta aksi Hapus mahasiswa pada halaman admin. Implementasi memilih penghapusan permanen per ID dalam transaksi dengan konfirmasi yang menjelaskan akun, profil wajah dan seluruh riwayat mahasiswa terpilih turut dihapus. Nonaktifkan akun tetap tersedia bila riwayat perlu dipertahankan. Tolak relasi lain yang menghalangi penghapusan tanpa perubahan parsial; uji otorisasi, rollback, pengenalan setelah penghapusan, dan registrasi ulang NIM. Tidak mengubah model, threshold atau konfigurasi VPS.
+
 **28 Desember 2026 WITA | UAS-19.** Admin boleh mengoreksi riwayat dengan menghapus satu catatan kehadiran setelah konfirmasi. Akses mahasiswa tetap baca saja; data mahasiswa, akun, profil wajah dan catatan hari lain dipertahankan. Jika catatan hari ini dihapus, mahasiswa dapat absen kembali sesuai aturan unik harian.
 
 **28 Desember 2026 WITA | UAS-19.** Atas hasil uji kiosk di VPS, satu kali mulai pemindaian hanya boleh menghasilkan satu hasil akhir (`hadir` atau `sudah_absen`); hentikan kamera/sesi otomatis, pertahankan hasil di layar, dan peserta berikutnya memulai pemindaian manual. Berlaku juga pada pemindaian admin, tanpa perubahan model, threshold, atau aturan database.
@@ -298,6 +300,8 @@ Protokol berikut merupakan referensi tim ML. Dataset, training dan eksperimen ta
 - **Laporan.** Tim ML menyediakan hasil evaluasi model peserta pada split uji pribadi yang dikunci dan hasil pembanding sesuai rancangan akademik tim. Laporkan jumlah identitas dan foto, accuracy, macro F1, confusion matrix, FAR, FRR, kegagalan deteksi dan latensi pada perangkat yang disebutkan. Jelaskan penyebut tiap metrik dan keterbatasan jumlah relawan. Pisahkan grafik validasi Kaggle dari hasil akhir absensi. Programmer menyertakan bukti pengujian aplikasi dan langkah reproduksi dan periksa [batas publikasi](GITHUB.md). Deployment VPS opsional dan memerlukan persetujuan.
 
 ## Riwayat keputusan
+
+- 28 Desember 2026 WITA: UAS-20, tambahkan penghapusan mahasiswa oleh admin dengan peringatan permanen, transaksi atomik dan perlindungan data mahasiswa lain.
 
 - 28 Desember 2026 WITA: UAS-19, tambahkan penghapusan satu catatan absensi oleh admin pada riwayat, tanpa mengubah skema atau menghapus data mahasiswa/profil wajah.
 
