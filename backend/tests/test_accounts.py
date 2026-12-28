@@ -44,6 +44,8 @@ class AccountUnitTests(unittest.TestCase):
             self.assertEqual(client.get(BASE + "/me/attendance?date=2026-12-27").status_code, 401)
             self.assertEqual(client.delete(BASE + "/admin/attendance/1").status_code, 403)
             self.assertEqual(client.delete(BASE + "/admin/attendance/1", headers=HEADERS).status_code, 401)
+            self.assertEqual(client.delete(BASE + "/admin/students/1").status_code, 403)
+            self.assertEqual(client.delete(BASE + "/admin/students/1", headers=HEADERS).status_code, 401)
             self.assertEqual(client.post(BASE + "/auth/logout").status_code, 403)
             self.assertEqual(client.post(BASE + "/auth/login", json={}).status_code, 403)
         connection.assert_not_called()
@@ -75,6 +77,7 @@ class AccountUnitTests(unittest.TestCase):
             self.assertNotIn("id", response.json())
             self.assertEqual(client.post(BASE + "/admin/students/1/invitations").status_code, 403)
             self.assertEqual(client.delete(BASE + "/admin/attendance/1").status_code, 403)
+            self.assertEqual(client.delete(BASE + "/admin/students/2").status_code, 403)
             connect.return_value.__enter__.return_value.execute.return_value.fetchone.return_value = None
             self.assertEqual(client.get(BASE + "/auth/me").status_code, 401)
 
@@ -120,6 +123,32 @@ class AccountUnitTests(unittest.TestCase):
             self.assertEqual(response.json(), {"ok": True})
             self.assertEqual(execute.call_args.args, ("DELETE FROM attendance WHERE id=%s RETURNING id", (7,)))
             self.assertEqual(client.delete(path).status_code, 404)
+
+    def test_delete_student_is_scoped_and_missing_student_is_not_mutated(self):
+        db = MagicMock()
+        execute = db.return_value.__enter__.return_value.execute
+        admin = {"id": 1, "role": "admin", "student_id": None, "username": "operator", "name": None, "nim": None}
+        app = FastAPI()
+        app.include_router(make_router(db))
+        with TestClient(app, base_url="https://localhost", headers=HEADERS, cookies={COOKIE:token()}) as client:
+            execute.return_value.fetchone.side_effect = [admin, {"id": 7, "nim": "TEST-7"}]
+            path = BASE + "/admin/students/7"
+            response = client.delete(path)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {"ok": True})
+            self.assertEqual(response.headers["cache-control"], "no-store")
+            mutations = [call.args for call in execute.call_args_list if call.args[0].startswith("DELETE")]
+            self.assertEqual(mutations, [
+                ("DELETE FROM attendance WHERE student_id=%s", (7,)),
+                ("DELETE FROM accounts WHERE student_id=%s AND role='student'", (7,)),
+                ("DELETE FROM students WHERE id=%s", (7,)),
+            ])
+            execute.reset_mock()
+            execute.return_value.fetchone.side_effect = [admin, None]
+            self.assertEqual(client.delete(path).status_code, 404)
+            self.assertFalse(any(call.args[0].startswith("DELETE") for call in execute.call_args_list))
+            execute.return_value.fetchone.side_effect = [admin]
+            self.assertEqual(client.delete(BASE + "/admin/students/0").status_code, 422)
 
     def test_hash_rate_is_bounded(self):
         db = MagicMock()
@@ -343,3 +372,48 @@ class AccountPostgresTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT count(*) FROM students").fetchone()[0],2)
         self.db.execute("INSERT INTO attendance(student_id,recorded_at,confidence) VALUES (%s,'2026-12-27 00:00:00+00',0.9)", (self.student,))
         self.assertEqual(self.db.execute("SELECT count(*) FROM attendance").fetchone()[0],3)
+
+    def test_delete_student_removes_related_data_only_and_allows_new_registration(self):
+        self.db.execute((Path(__file__).parents[1] / "sql" / "006_face_profiles.sql").read_text(encoding="utf-8"))
+        other = self.db.execute("INSERT INTO students(nim,name) VALUES ('TEST-2','Other') RETURNING id").fetchone()[0]
+        owner = self.client()
+        self.assertEqual(owner.post(BASE + "/auth/activate", json={"token": self.invitation(), "password": self.password}).status_code, 200)
+        self.assertEqual(self.sign_in(owner, "student", "TEST-1", self.password).status_code, 200)
+        reset = self.invitation("reset")
+        account = self.db.execute("SELECT id FROM accounts WHERE student_id=%s", (self.student,)).fetchone()[0]
+        self.db.execute("INSERT INTO attendance(student_id,confidence) VALUES (%s,0.9),(%s,0.9)", (self.student, other))
+        for student_id in (self.student, other):
+            self.db.execute("INSERT INTO face_profiles(student_id,embedding,sample_count,pipeline_version,consent_at) VALUES (%s,%s,1,'synthetic',now())", (student_id, bytes(12288)))
+        path = f"{BASE}/admin/students/{self.student}"
+        self.assertEqual(owner.delete(path).status_code, 403)
+        self.assertEqual(self.client().delete(path).status_code, 401)
+        response = self.admin.delete(path)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.admin.delete(path).status_code, 404)
+        self.assertEqual(owner.get(BASE + "/auth/me").status_code, 401)
+        self.assertEqual(owner.post(BASE + "/auth/reset", json={"token": reset, "password": self.password}).status_code, 400)
+        self.assertEqual(self.db.execute("SELECT id FROM students").fetchall(), [(other,)])
+        self.assertEqual(self.db.execute("SELECT student_id FROM attendance").fetchall(), [(other,)])
+        self.assertEqual(self.db.execute("SELECT student_id FROM face_profiles").fetchall(), [(other,)])
+        self.assertEqual(self.db.execute("SELECT role FROM accounts").fetchall(), [("admin",)])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM account_sessions WHERE account_id=%s", (account,)).fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM account_tokens WHERE account_id=%s", (account,)).fetchone()[0], 0)
+        self.assertEqual(self.admin.get(BASE + "/auth/me").status_code, 200)
+        created = self.admin.post(BASE + "/admin/students", json={"nim": "TEST-1", "name": "Contoh baru"})
+        self.assertEqual(created.status_code, 201)
+        self.assertNotEqual(created.json()["student_id"], self.student)
+
+    def test_delete_student_with_demo_reference_rolls_back(self):
+        self.db.execute("INSERT INTO demo_students VALUES (%s,'TEST-DEMO')", (self.student,))
+        self.db.execute("INSERT INTO attendance(student_id,confidence) VALUES (%s,0.9)", (self.student,))
+        self.invitation()
+        path = f"{BASE}/admin/students/{self.student}"
+        self.assertEqual(self.admin.delete(path).status_code, 409)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM students").fetchone()[0], 1)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM attendance").fetchone()[0], 1)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM accounts WHERE student_id=%s", (self.student,)).fetchone()[0], 1)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM account_tokens").fetchone()[0], 1)
+
+    def test_delete_unregistered_student_without_recognition_schema(self):
+        self.assertEqual(self.admin.delete(f"{BASE}/admin/students/{self.student}").status_code, 200)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM students").fetchone()[0], 0)

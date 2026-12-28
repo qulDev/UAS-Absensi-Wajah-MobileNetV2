@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import { homeFor, isAccount, isDashboard, validToken, witaDate, isAccountHistory, buildAttendanceCsv } from "../src/app/(accounts)/client";
+import { expect, spyOn, test } from "bun:test";
+import { accountRequest, homeFor, isAccount, isDashboard, validToken, witaDate, isAccountHistory, buildAttendanceCsv } from "../src/app/(accounts)/client";
 import { accountsEnabled } from "../src/app/accounts-mode";
 
 const admin = { role: "admin", username: "operator", student_id: null, name: null, nim: null };
@@ -24,6 +24,21 @@ test("token aktivasi harus sesuai format", () => {
   expect(validToken("A".repeat(43))).toBe(true);
   expect(validToken("A".repeat(42))).toBe(false);
   expect(validToken("A".repeat(42)+"?")).toBe(false);
+});
+test("hapus mahasiswa mengirim DELETE berdasarkan ID dengan header aksi", async () => {
+  const request = spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), {status: 200}));
+  try {
+    expect(await accountRequest("admin/students/7", undefined, undefined, "DELETE")).toEqual({ok: true});
+    expect(request).toHaveBeenCalledTimes(1);
+    const [path, init] = request.mock.calls[0];
+    expect(path).toBe("/api/v1/admin/students/7");
+    expect(init?.method).toBe("DELETE");
+    expect(new Headers(init?.headers).get("X-UAS-Action")).toBe("1");
+    expect(init?.credentials).toBe("same-origin");
+    expect(init?.body).toBeUndefined();
+  } finally {
+    request.mockRestore();
+  }
 });
 test("fitur akun memerlukan opt-in", () => {
   const previous = process.env.ACCOUNTS_ENABLED;
